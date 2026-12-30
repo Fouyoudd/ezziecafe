@@ -1,45 +1,45 @@
 /* The take-apart viewer and the two opening effects. The walk-in is in walk.js, page movement in motion.js. */
 {
-const $ = i => document.getElementById(i), still = matchMedia('(prefers-reduced-motion:reduce)').matches, DN = 27;
+const $ = i => document.getElementById(i), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), sm = (p, a, b) => { const t = cl((p - a) / (b - a)); return t * t * (3 - 2 * t) }, mix = (a, b, t) => a + (b - a) * t;
 const seen = {}; const io = new IntersectionObserver(es => es.forEach(e => seen[e.target.id] = e.isIntersecting), { rootMargin: '120px' }); io.observe($('lab'));
 
-/* ---------- viewer: live 3D food, rendered drinks */
+/* ---------- viewer: the finished dish opens into its real ingredients, each one on its own spring */
 let B = null;
 function lab() {
-  const st = EZ.studio($('c2')), T = THREE; st.scene.add(st.floor); let m, id, t = 0, ang = .5, vel = 0, drag = null, prev = 0, tags = [], dr = null; const c3 = $('c3'), g3 = c3.getContext('2d'), L = $('lab'), cache = {};
-  const kill = g => g.traverse(o => { if (o.geometry) o.geometry.dispose() });
-  function frames(n) { if (cache[n]) return cache[n]; const c = cache[n] = { im: Array(DN).fill(null), at: EZDRINKS[n].at }, o = new Image(); c.ready = new Promise(res => { o.onerror = res; o.onload = async () => { for (let i = 0; i < DN; i++) { c.im[i] = await createImageBitmap(o, i % 6 * 480, Math.floor(i / 6) * 640, 480, 640).catch(() => null); if (!i) res() } } }); o.src = `layers/${n}.webp`; return c }
+  const L = $('lab'), cv = $('c3'), g = cv.getContext('2d'), cache = new Map(); let id, t = 0, d, ps = [], tags = [], drag = null, sw = 0, prev = 0, last = '';
+  const pic = src => new Promise((ok, no) => { const o = new Image(); o.onload = () => ok(o); o.onerror = no; o.src = src });
+  function frames(n) { let c = cache.get(n); if (c) { cache.delete(n); cache.set(n, c); return c } c = {}; c.ready = pic(`layers/${n}-dish.webp`).then(o => { c.dish = o }, () => { }); pic(`layers/${n}.webp`).then(o => { c.parts = o }, () => { }); cache.set(n, c); if (cache.size > 6) cache.delete(cache.keys().next().value); return c }
   function set(n, from) {
-    if (m) { st.scene.remove(m.group); kill(m.group); m = null } id = n; t = from ?? (still ? 1 : 0); dr = EZ.drinks.includes(n) ? frames(n) : null; c3.hidden = !dr; $('c2').hidden = !!dr; let named;
-    if (dr) named = dr.at.map(([name, y]) => ({ name, y })).reverse(); else { m = EZ.build(n); st.scene.add(m.group); named = m.parts.filter(p => p.name).reverse() }
+    id = n; t = from ?? (still ? 1 : 0); d = frames(n); const P = EZPARTS[n], top = Math.min(...P.map(p => p[2])), bot = Math.max(...P.map(p => p[2] + p[4])); d.mid = (top + bot) / 2; d.tall = bot - top; d.wide = Math.max(...P.map(p => p[3])); d.cx = P.reduce((a, p) => a + p[1] + p[3] / 2, 0) / P.length;
+    ps = P.map(([name, x, y, w, h, row], i) => ({ name, w, h, row, x: x + w / 2 - d.cx, y: y + h / 2 - d.mid, i, u: from ?? 0, v: 0, a: 0, av: 0 })); const named = ps.filter(p => p.name);
     $('tags').innerHTML = named.map((p, i) => `<span class="tag" style="${i % 2 ? 'right:0;text-align:left' : 'left:0;text-align:right'}">${p.name}</span>`).join(''); tags = named.map((p, i) => ({ p, el: $('tags').children[i], side: i % 2 ? 1 : -1 }));
-    document.querySelectorAll('.pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.pick === n)); L.style.cursor = dr ? '' : 'grab';
-    if (dr && $('item').open) { const k = EZ.drinks, i = k.indexOf(n); if (k[i + 1]) dr.ready.then(() => frames(k[i + 1])) } // next drink is ready before it is asked for
+    document.querySelectorAll('.pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.pick === n)); cv.setAttribute('aria-label', EZMENU.find(x => x.id === n).name + ' and its ingredients');
+    if ($('item').open) { const k = EZMENU.findIndex(x => x.id === n), q = EZMENU[(k + 1) % EZMENU.length].id; d.ready.then(() => frames(q)) } // the next one is ready before it is asked for
   }
   $('picks').innerHTML = EZMENU.map(x => `<button class="pick" data-pick="${x.id}"><img src="img/${x.id}.webp" alt="" loading="lazy">${x.name}</button>`).join('');
-  $('picks').onclick = e => { const b = e.target.closest('.pick'); if (b) { $('ex').value = 100; set(b.dataset.pick) } };
-  L.onpointerdown = e => { drag = e.clientX; L.setPointerCapture(e.pointerId) }; L.onpointermove = e => { if (drag !== null && !dr) { vel = (e.clientX - drag) * .008; ang += vel; drag = e.clientX } }; L.onpointerup = L.onpointercancel = () => drag = null;
-  set('pizza'); const v = new T.Vector3();
+  $('picks').onclick = e => { const b = e.target.closest('.pick'); if (b && b.dataset.pick !== id) { $('ex').value = 100; set(b.dataset.pick); if (!still) cv.animate([{ transform: 'translateY(26px) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.85,.2,1)' }) } };
+  L.onpointerdown = e => { drag = e.clientX; L.setPointerCapture(e.pointerId) }; L.onpointermove = e => { if (drag !== null) { sw = cl(sw + (e.clientX - drag) * .0022, -.42, .42); drag = e.clientX } }; L.onpointerup = L.onpointercancel = () => drag = null;
+  /* where the finished dish sits, in lab pixels */
+  const rect = () => { const w = L.clientWidth, h = L.clientHeight, W = Math.min(w * .96, h * 1.12); return { x: (w - W) / 2, y: (h - W * .846) / 2, w: W, h: W * .846 } };
+  set('pizza', still ? 1 : 0);
   function draw(now) {
-    const dt = Math.min(.05, (now - prev) / 1000); prev = now; if (!seen.lab && !$('item').open) return; const w = L.clientWidth, h = L.clientHeight; if (!w || !h) return;
-    t += ($('ex').value / 100 - t) * (still ? 1 : 1 - Math.exp(-dt * (dr ? 3.2 : 4))); if (Math.abs($('ex').value / 100 - t) < .002) t = $('ex').value / 100;
-    const show = sm(t, .7, .97), gut = Math.max(w / 2 - 430, 0); let pts = [];
-    if (dr) {
-      const r = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * r), H = Math.round(h * r); if (c3.width !== W || c3.height !== H) { c3.width = W; c3.height = H } let q = Math.round(t * (DN - 1)); while (q > 0 && !dr.im[q]) q--; const o = dr.im[q]; g3.clearRect(0, 0, W, H);
-      const s = Math.min(H / 720, W / 400), x0 = (W - 540 * s) / 2, y0 = (H - 720 * s) / 2; if (o) { g3.imageSmoothingQuality = 'high'; g3.drawImage(o, x0, y0, 540 * s, 720 * s) } pts = tags.map(q => [(W / 2 + q.side * 58 * s) / r, (y0 + q.p.y * 720 * s) / r]);
-    } else {
-      st.size(); if (drag === null) { vel *= .94; ang += vel + (still ? 0 : dt * .22) } EZ.explode(m, t); m.group.rotation.y = ang;
-      const lo = mix(m.lo, m.lo1, t), hi = mix(m.hi, m.hi1, t), tan = Math.tan(13 * Math.PI / 180), use = w < 700 ? .46 : .62, D = Math.max((hi - lo + 2) / 2 / tan, 2.5 / tan / (w / h) / (t * use + (1 - t) * .9)) + 1.5, mid = (lo + hi) / 2;
-      st.cam.position.set(0, mid + Math.sin(.38) * D, Math.cos(.38) * D); st.cam.lookAt(0, mid, 0); st.floor.position.y = lo - .02; st.sun.position.set(-4, hi + 6, 5); st.sun.target.position.set(0, mid, 0); st.r.render(st.scene, st.cam);
-      pts = tags.map(({ p, side }) => { v.set(p.c.x, p.c.y + p.off * t, p.c.z).applyAxisAngle(st.cam.up, ang); v.x += side * Math.min(p.hw, 2.1) * .92 * (Math.abs(p.c.x) > .2 ? .7 : 1); v.project(st.cam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h] });
+    const dt = Math.min(.033, (now - prev) / 1000); prev = now; if (!seen.lab && !$('item').open) return; const w = L.clientWidth, h = L.clientHeight; if (!w || !h) return; const go = $('ex').value / 100;
+    if (still) t = go; else { t += (go - t) * (1 - Math.exp(-dt * 5)); if (Math.abs(go - t) < .001) t = go; if (drag === null) sw *= Math.exp(-dt * 4) }
+    const r = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * r), H = Math.round(h * r); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H } g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); g.imageSmoothingQuality = 'high';
+    const s = Math.min(h * .95 / d.tall, w * (w < 700 ? .49 : .62) / d.wide), n = ps.length, cy = h / 2, R = rect(), a = d.parts ? sm(t, .05, .24) : 0, f = d.parts ? 1 - sm(t, .08, .3) : 1;
+    if (d.dish && f > 0) { const k = 1 + (1 - f) * .07; g.globalAlpha = f; g.drawImage(d.dish, w / 2 - R.w * k / 2, h / 2 - R.h * k / 2, R.w * k, R.h * k) }
+    for (let i = n - 1; i >= 0; i--) {
+      const p = ps[i], q = cl(t * 1.3 - .3 * i / n), aim = q * q * (3 - 2 * q); if (still) { p.u = aim; p.a = sw } else { p.v += ((aim - p.u) * 150 - p.v * 17) * dt; p.u += p.v * dt; p.av += ((sw - p.a) * (150 - 70 * (1 - i / n)) - p.av * 9) * dt; p.a += p.av * dt }
+      const u = p.u, bob = still ? 0 : Math.sin(now / 1100 + i * 1.3) * 3.5 * cl(u), k = s * (.82 + .18 * cl(u)); p.X = w / 2 + p.x * s + p.a * (h * .5 - p.y * s * u) * .55; p.Y = cy + p.y * s * (.17 + .83 * u) + bob; p.k = k;
+      if (a > 0 && d.parts) { g.globalAlpha = a; g.save(); g.translate(p.X, p.Y); g.rotate(p.a * .5 + (still ? 0 : Math.sin(now / 1500 + i * 2) * .012 * cl(u))); g.drawImage(d.parts, 0, p.row, p.w, p.h, -p.w * k / 2, -p.h * k / 2, p.w * k, p.h * k); g.restore() }
     }
-    let out = ''; const last = { '-1': -99, 1: -99 };
-    tags.forEach((q, i) => { const [x, y0] = pts[i], y = Math.max(y0, last[q.side] + 44); last[q.side] = y; const el = q.el, x1 = q.side < 0 ? gut + el.offsetWidth + 8 : w - gut - el.offsetWidth - 8; el.style.opacity = show; el.style.transform = `translate(${-q.side * gut}px,${y - el.offsetHeight / 2}px)`; if ((x - x1) * q.side < 0) out += `<path d="M${x1} ${y}L${x} ${y0}" stroke="#17261f" stroke-width="1.5" opacity="${show}"/><circle cx="${x}" cy="${y0}" r="4" fill="#17261f" opacity="${show}"/>` }); $('lines').innerHTML = out;
+    g.globalAlpha = 1; const show = d.parts ? sm(t, .72, .97) : 0, gut = Math.max(w / 2 - 430, 0), low = { '-1': -99, 1: -99 }; let out = '';
+    tags.forEach(q => { const p = q.p, x = p.X + q.side * p.w * p.k * .44, y0 = p.Y, y = Math.max(y0, low[q.side] + 40); low[q.side] = y; const el = q.el, x1 = q.side < 0 ? gut + el.offsetWidth + 8 : w - gut - el.offsetWidth - 8; el.style.opacity = show; el.style.transform = `translate(${-q.side * gut + q.side * (1 - show) * 24}px,${y - el.offsetHeight / 2}px)`; if ((x - x1) * q.side < 0) out += `<path d="M${x1} ${y}L${x} ${y0}" stroke="#17261f" stroke-width="1.5" opacity="${show}"/><circle cx="${x}" cy="${y0}" r="4" fill="#17261f" opacity="${show}"/>` }); if (out !== last) $('lines').innerHTML = last = out;
   }
-  return { set, draw, frames, get id() { return id } };
+  return { set, draw, frames, rect, get id() { return id } };
 }
-const need = () => { if (!B) try { B = lab() } catch (e) { console.error(e); B = { set() { }, draw() { }, frames() { } }; $('lab').innerHTML = '<p style="padding:40px 0">This phone can\'t show 3D. The ingredients are listed on each menu card.</p>' } return B };
+const need = () => B ||= lab();
 
 /* ---------- opening an item: liquid rises, the dish flies in, then comes apart */
 const TINT = { latte: '#dcb88c', icedcoffee: '#c39a72', matcha: '#a8c67c', oreo: '#cbbcb1', avocado: '#bdd27a', soda: '#f6a48c', pizza: '#f0b48c', eggdrop: '#f6d583', grilled: '#f3c36f', nachos: '#f2c077', fries: '#f5cf78', pancakes: '#b9b2d6', icewaffle: '#e9cfae', chickwaffle: '#eabd84', friedchicken: '#e8b98a', buffalo: '#f09a84', porkteri: '#d3a68c', chickteri: '#e9b27c', beef: '#cbb294' };
@@ -49,11 +49,11 @@ function pour(to, ms) { return new Promise(res => { const a = lvl, t0 = performa
 function fill(id) { const x = EZMENU.find(q => q.id === id); $('inm').textContent = x.name; $('ipr').textContent = EZprice(id); $('iin').innerHTML = x.ing.split(', ').map(i => `<li>${i[0].toUpperCase() + i.slice(1)}</li>`).join(''); $('p1').setAttribute('fill', TINT[id]); $('p2').setAttribute('fill', TINT[id]) }
 const rise = () => still || [$('inm'), $('ipr'), ...$('iin').children, D.querySelector('.note'), $('nxt').parentNode].forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(34px)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: 380 + i * 55, easing: EASE, fill: 'backwards' }));
 function flight(img, from, to, ms) { const f = img.cloneNode(); f.id = 'fly'; f.style.visibility = 'visible'; f.style.width = from.width + 'px'; D.append(f); const k = to.width / from.width, P = (r, s, rot) => `translate(${r.left}px,${r.top}px) scale(${s}) rotate(${rot}deg)`, mid = { left: (from.left + to.left) / 2, top: Math.min(from.top, to.top) - 40 }; const a = f.animate([{ transform: P(from, 1, 0) }, { transform: P(mid, (1 + k) / 2, from.left < innerWidth / 2 ? -5 : 5), offset: .5 }, { transform: P(to, k, 0) }], { duration: ms, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'forwards' }); return a.finished.then(() => f) }
-const spot = () => { const r = $('slot').getBoundingClientRect(), dk = EZ.drinks.includes(B.id); if (dk) { const l = $('lab').getBoundingClientRect(), { f, t } = EZDRINKS[B.id], s = Math.min(l.height / 720, l.width / 400), W = f[3] * 720 * s / t[3] / .84615; return { left: l.left + l.width / 2 + ((f[0] + f[2] / 2) - .5) * 540 * s - W * (t[0] + t[2] / 2), top: l.top + (l.height - 720 * s) / 2 + f[1] * 720 * s - W * .84615 * t[1], width: W } } const w = Math.min(r.width * (dk ? 1 : .98), r.height * (dk ? .78 : 1.05)); return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - 60 - w * .846) / 2 + (dk ? r.height * .1 : 0), width: w } };
+const spot = () => { const l = $('lab').getBoundingClientRect(), r = B.rect(); return { left: l.left + r.x, top: l.top + r.y, width: r.w } };
 async function open(id, el) {
   if (busy) return; busy = true; card = el; need(); $('slot').append($('lab'), $('ctl')); $('ex').value = 0; B.set(id, 0); fill(id); lvl = 0; D.showModal(); document.documentElement.style.overflow = 'hidden'; const im = el?.querySelector('img');
   if (still || !im) { lvl = 1; pour(1, 1); $('ex').value = 100; busy = false; return }
-  $('lab').style.opacity = 0; $('ctl').style.opacity = 0; const r = im.getBoundingClientRect(); im.style.visibility = 'hidden'; rise(); pour(1, 1050); const f = await flight(im, r, spot(), 900); if (EZ.drinks.includes(id)) await Promise.race([B.frames(id).ready, new Promise(q => setTimeout(q, 2500))]);
+  $('lab').style.opacity = 0; $('ctl').style.opacity = 0; const r = im.getBoundingClientRect(); im.style.visibility = 'hidden'; rise(); pour(1, 1050); const f = await flight(im, r, spot(), 900); await Promise.race([B.frames(id).ready, new Promise(q => setTimeout(q, 2500))]);
   $('lab').style.opacity = 1; $('lab').animate([{ opacity: 0 }, { opacity: 1 }], 260); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).finished.then(() => f.remove()); $('ctl').style.opacity = 1; $('ctl').animate([{ opacity: 0 }, { opacity: 1 }], 500); im.style.visibility = ''; setTimeout(() => { if (D.open) $('ex').value = 100 }, 200); busy = false;
 }
 async function close() {
