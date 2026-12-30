@@ -11,11 +11,11 @@ const MENU = [
 ].map(([id, name, cat, price, ing]) => ({ id, name, cat, price, ing }));
 const by = Object.fromEntries(MENU.map(m => [m.id, m]));
 const SEED = [[10, 'latte', 3], [10, 'pancakes', 2], [11, 'eggdrop', 3], [11, 'icedcoffee', 2], [12, 'friedchicken', 4], [12, 'beef', 2], [12, 'soda', 3], [13, 'porkteri', 3], [13, 'latte', 2], [14, 'matcha', 3], [15, 'fries', 2], [15, 'latte', 3], [15, 'oreo', 2], [16, 'pizza', 2], [16, 'avocado', 3]], SEEDN = 17;
-const LOW = 5, K = EZSHOP;
+const LOW = 5, K = EZSHOP, N = EZNET;
 const fresh = () => ({ ...K.fresh(),  v: 1, price: {}, off: {}, cart: [], type: 'Dine-in', disc: '', rcode: '', pay: 'Cash', cash: '', orders: [], n: 18, codes: {}, stamps: 5, reward: '', alerts: false, promos: [{ t: 'Avocado shake is back', b: 'Fresh avocados today, ₱115 while they last.' }], pt: 'Rainy day matcha', pb: 'Any matcha drink with free oat cookies until 6 PM.', kit: 0 });
 let S = fresh(), cat = -1, pcat = -1;
-const KEY = 'ezzie-preview-1', save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch { } };
-const price = id => S.price[id] ?? by[id].price, left = id => K.can(S, id).n, gone = id => !!S.off[id] || left(id) < 1, inCart = id => S.cart.reduce((n, l) => n + (l.id === id ? l.q : 0), 0), img = (id, a = '') => `<img src="img/${id}.webp" alt="${a}" loading="lazy">`;
+const KEY = 'ezzie-preview-1', save = () => { try { N.live ? localStorage.setItem('ezzie-live', JSON.stringify({ alerts: S.alerts })) : localStorage.setItem(KEY, JSON.stringify(S)) } catch { } };
+const price = id => S.price[id] ?? by[id].price, left = id => K.can(S, id).n, gone = id => N.live && !N.user ? !!S.sold?.includes(id) : !!S.off[id] || left(id) < 1, inCart = id => S.cart.reduce((n, l) => n + (l.id === id ? l.q : 0), 0), img = (id, a = '') => `<img src="img/${id}.webp" alt="${a}" loading="lazy">`;
 const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'ACDEFGHJKMNPQRTUVWXY34679'[b % 25]).join('');
 
 /* customer */
@@ -28,9 +28,10 @@ const cup = '<svg viewBox="0 0 24 24" fill="none" stroke="#f6efdd" stroke-width=
 function pass() {
   $('cnt').textContent = `${S.stamps} of 8 stamps`;
   $('dots').innerHTML = Array.from({ length: 8 }, (_, i) => `<i class="${i < S.stamps ? 'y' : ''}">${i < S.stamps ? cup : i === 7 ? 'Free' : i + 1}</i>`).join('');
-  $('rew').innerHTML = S.reward ? `<b>Your free drink is ready.</b> Show this code to the cashier: <b style="font-size:22px;display:block">${S.reward}</b>` : `${8 - S.stamps} more ${S.stamps === 7 ? 'stamp' : 'stamps'} until your free drink. <span class="note">Sample card.</span>`;
+  $('rew').innerHTML = S.reward ? `<b>Your free drink is ready.</b> Show this code to the cashier: <b style="font-size:22px;display:block">${S.reward}</b>` : `${8 - S.stamps} more ${S.stamps === 7 ? 'stamp' : 'stamps'} until your free drink. ${N.live ? '' : '<span class="note">Sample card.</span>'}`;
 }
-function stamp(c) {
+async function stamp(c) {
+  if (N.live) { c = c.trim().toUpperCase(); if (!c) return; $('smsg').textContent = 'Checking…'; try { const r = await N.claim(c), full = r.stamps === 8; Object.assign(S, { stamps: r.stamps, reward: r.reward }); $('code').value = ''; $('smsg').textContent = full ? 'Card full! Your next drink is free.' : 'Stamp added. Thank you!' } catch (e) { $('smsg').textContent = e.message } return pass() }
   c = c.trim().toUpperCase(); let m;
   if (S.codes[c] === undefined) m = "That code isn't right. Check it on the cashier's screen.";
   else if (S.codes[c]) m = 'That code was already used. Each order gives one stamp.';
@@ -56,7 +57,7 @@ function clock() {
 const lineP = l => price(l.id) + (l.lg ? 20 : 0) + (l.al ? 25 : 0);
 function totals() {
   const sub = S.cart.reduce((a, l) => a + lineP(l) * l.q, 0), dr = S.cart.filter(l => by[l.id].cat === 0).map(lineP);
-  const ok = S.reward && S.rcode.trim().toUpperCase() === S.reward, off = S.disc === 'sc' ? sub * .2 : S.disc === 'rw' && ok && dr.length ? Math.max(...dr) : 0;
+  const typed = S.rcode.trim().toUpperCase(), ok = N.live ? /^FREE-[A-Z0-9]{6}$/.test(typed) : S.reward && typed === S.reward, off = S.disc === 'sc' ? sub * .2 : S.disc === 'rw' && ok && dr.length ? Math.max(...dr) : 0;
   return { sub, off, tot: sub - off, bad: S.disc === 'rw' && !off, why: !ok ? "Enter the customer's reward code" : 'Add a drink to use the reward' };
 }
 function keys() { chips('pcats', pcat, 'pcat'); $('keys').innerHTML = MENU.filter(m => pcat < 0 || m.cat === pcat).map(m => `<button class="key" data-add="${m.id}" ${gone(m.id) ? 'disabled' : ''}>${img(m.id)}${m.name}<small>${gone(m.id) ? 'Sold out' : peso(price(m.id))}</small>${!gone(m.id) && left(m.id) <= LOW ? `<small class="lowk">${left(m.id)} left</small>` : ''}</button>`).join('') }
@@ -79,14 +80,18 @@ function calc() {
   $('go').hidden = !S.cart.length; $('go').innerHTML = `<span>View order (${S.cart.reduce((a, l) => a + l.q, 0)})</span><span>${peso(t.tot)}</span>`; $('charge').disabled = !S.cart.length || short || t.bad;
 }
 let last = '';
-function charge() {
-  const t = totals(), c = K.num(S.cash) || 0, code = 'EZ-' + rnd(5);
-  S.orders.push({ n: S.n, h: new Date().getHours(), at: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), type: S.type, items: S.cart, tot: t.tot, off: t.off, pay: S.pay, day: K.day(), cost: Math.round(K.cost(S, S.cart) * 100) / 100, used: K.total(S, S.cart), done: 0 }); K.take(S, K.total(S, S.cart));
-  if (S.disc === 'rw') { S.reward = ''; S.stamps = 0 }
-  S.codes[code] = 0; last = code;
-  $('dt').textContent = S.pay === 'Cash' ? 'Change: ' + peso(c - t.tot) : 'Paid with GCash'; $('dp').textContent = `Order ${S.n} is in the kitchen. Ask the customer to scan for a stamp.`;
-  try { const q = qrcode(0, 'M'); q.addData(code); q.make(); $('qr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 }) } catch { $('qr').textContent = code }
-  $('dc').textContent = code; Object.assign(S, { n: S.n + 1, cart: [], disc: '', rcode: '', cash: '', pay: 'Cash', type: 'Dine-in' }); save(); ticket(); keys(); $('dlg').showModal();
+/* the finished order: change, stamp QR code, and an empty ticket for the next customer */
+function receipt(n, code, change) {
+  last = code; const cash = S.pay === 'Cash', link = N.live ? location.origin + '/?s=' + code : code; $('dt').textContent = cash ? 'Change: ' + peso(change) : 'Paid with GCash'; $('dp').textContent = `Order ${n} is in the kitchen. Ask the customer to scan for a stamp.`; $('sim').hidden = N.live && !S.demo;
+  try { const q = qrcode(0, 'M'); q.addData(link); q.make(); $('qr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 }) } catch { $('qr').textContent = code }
+  $('dc').textContent = code; Object.assign(S, { cart: [], disc: '', rcode: '', cash: '', pay: 'Cash', type: 'Dine-in' }); uid = ''; save(); ticket(); keys(); kitchen(); $('dlg').showModal();
+}
+let uid = ''; /* one id per order, so a retry after a bad connection never makes two */
+async function charge() {
+  const t = totals(), c = K.num(S.cash) || 0;
+  if (N.live) { uid ||= rnd(24); const r = await N.order({ uid, items: S.cart.map(l => ({ id: l.id, q: l.q, lg: !!l.lg, al: !!l.al })), type: S.type, disc: S.disc, reward: S.rcode, pay: S.pay, cash: c }); return () => { take(r.state); receipt(r.n, r.code, r.change) } }
+  const code = 'EZ-' + rnd(5), n = S.n; S.orders.push({ n, h: new Date().getHours(), at: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), type: S.type, items: S.cart, tot: t.tot, off: t.off, pay: S.pay, day: K.day(), cost: Math.round(K.cost(S, S.cart) * 100) / 100, used: K.total(S, S.cart), done: 0 }); K.take(S, K.total(S, S.cart));
+  if (S.disc === 'rw') { S.reward = ''; S.stamps = 0 } S.codes[code] = 0; S.n++; save(); return () => receipt(n, code, c - t.tot);
 }
 /* the order never goes over what is left */
 function nope(id, l = { id }) { ticket(); const k = K.short(S, [...S.cart, { ...l, q: 1 }]); const p = document.createElement('p'); p.id = 'stk'; p.setAttribute('role', 'status'); p.textContent = k ? `Not enough ${K.SUPPLY[k].name.toLowerCase()} left for another ${by[id].name}.` : `${by[id].name} is out of stock.`; $('tick').querySelector('.sum').after(p) }
@@ -103,8 +108,8 @@ const edit = () => $('eds').innerHTML = MENU.map(m => `<div class="ed">${img(m.i
 /* screens */
 function route() {
   const h = location.hash.slice(1), v = h === 'cashier' || h === 'owner' ? h : 'home', was = document.body.dataset.v; document.body.dataset.v = v;
-  ['home', 'cashier', 'owner'].forEach(x => $('v-' + x).hidden = x !== v); document.querySelectorAll('#demo a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (v === 'cashier') { keys(); ticket(); kitchen() } if (v === 'owner') window.EZOWNER?.draw(); if (v === 'home') { cards(); pass(); alerts() }
+  const lock = v !== 'home' && (!N.known || N.live && (!N.user || v === 'owner' && N.user.role !== 'owner')); ['home', 'cashier', 'owner'].forEach(x => $('v-' + x).hidden = x !== v || lock); $('v-gate').hidden = !lock; if (lock) N.gate(v); document.querySelectorAll('.me').forEach(e => { e.hidden = !N.user; e.querySelector('b').textContent = N.user?.name || '' }); document.querySelectorAll('#demo a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (v === 'cashier' && !lock) { keys(); ticket(); kitchen() } if (v === 'owner' && !lock) window.EZOWNER?.draw(); if (v === 'home') { cards(); pass(); alerts() }
   if (was && was !== v || h === 'home') { const t = v === 'home' && h !== 'home' && $(h); t ? t.scrollIntoView() : scrollTo(0, 0) } dispatchEvent(new Event('ez-view'));
 }
 document.addEventListener('click', e => {
@@ -119,29 +124,46 @@ document.addEventListener('click', e => {
   if (d.pay) { S.pay = d.pay; ticket() }
   if (d.bill) { S.cash = String(d.bill === 'x' ? totals().tot : d.bill); ticket() }
   if (b.id === 'go') $('tick').scrollIntoView({ block: 'end' });
-  if (d.done) { S.orders.find(o => o.n === +d.done).done = 1; kitchen() }
+  if (d.done) act('ready', { n: +d.done }, () => S.orders.find(o => o.n === +d.done).done = 1).then(kitchen)
   if (b.id === 't-pos' || b.id === 't-kit') { S.kit = b.id === 't-kit' ? 1 : 0; kitchen() }
   if (b.id === 'next') $('dlg').close();
   if (b.id === 'sim') { $('dlg').close(); location.hash = 'stamps'; stamp(last) }
   if (b.id === 'bell') { S.alerts = !S.alerts; alerts() }
   if (b.id === 'ph-i' || b.id === 'ph-a') how(b.id === 'ph-i');
-  if (d.off) { S.off[d.off] = !S.off[d.off]; if (S.off[d.off]) S.cart = S.cart.filter(l => l.id !== d.off); edit() }
-  if (b.id === 'send') { const t = $('pt').value.trim(), m = $('pb').value.trim(); if (!t || !m) $('pmsg').textContent = 'Add a title and a message first.'; else { S.promos.unshift({ t, b: m }); S.pt = S.pb = $('pt').value = $('pb').value = ''; $('pmsg').textContent = S.alerts ? "Sent in the preview. It's on the customer's phone screen." : 'Saved, but this sample customer has alerts off. Turn them on in the customer view.'; hist() } }
+  if (d.off) { const on = !S.off[d.off]; act('off', { id: d.off, on }, () => { S.off[d.off] = on; if (on) S.cart = S.cart.filter(l => l.id !== d.off) }).then(edit) }
+  if (b.id === 'send') { const t = $('pt').value.trim(), m = $('pb').value.trim(); if (!t || !m) $('pmsg').textContent = 'Add a title and a message first.'; else act('promo', { t, b: m }, () => S.promos.unshift({ t, b: m })).then(ok => { if (!ok) return; S.pt = S.pb = $('pt').value = $('pb').value = ''; $('pmsg').textContent = N.live ? 'Sent. It shows on the customer page for people who turned on alerts.' : S.alerts ? "Sent in the preview. It's on the customer's phone screen." : 'Saved, but this sample customer has alerts off. Turn them on in the customer view.'; hist() })  }
   if (b.id === 'reset') { S = fresh(); $('pt').value = S.pt; $('pb').value = S.pb; $('pmsg').textContent = ''; EZOWNER.draw() }
   save();
 });
 document.addEventListener('input', e => {
   const t = e.target; if (t.id === 'q') return cards(); if (t.id === 'ca') { S.cash = t.value; calc() } if (t.id === 'rc') { S.rcode = t.value; calc() } if (t.id === 'pt' || t.id === 'pb') S[t.id] = t.value;
-  if (t.dataset.price) { const n = K.num(t.value); if (n >= 0) S.price[t.dataset.price] = n; else delete S.price[t.dataset.price] } save();
+  save();
 });
-document.addEventListener('change', e => { if (e.target.id === 'ty') S.type = e.target.value; if (e.target.id === 'di') { S.disc = e.target.value; ticket() } save() });
+document.addEventListener('change', e => { const pr = e.target.dataset.price; if (pr) { const n = K.num(e.target.value); if (n >= 0) act('price', { id: pr, n }, () => S.price[pr] = n); else e.target.value = price(pr) } if (e.target.id === 'ty') S.type = e.target.value; if (e.target.id === 'di') { S.disc = e.target.value; ticket() } save() });
 /* the final order: held until the line closes, see launch.js */
-document.addEventListener('ez-launch', e => { if (e.target.id !== 'charge' || !S.cart.length) return; const t = totals(); if (t.bad || S.pay === 'Cash' && (K.num(S.cash) || 0) < t.tot) return; charge(); kitchen(); save() });
+document.addEventListener('ez-launch', e => { if (e.target.id !== 'charge' || !S.cart.length) return; const t = totals(); if (t.bad || S.pay === 'Cash' && (K.num(S.cash) || 0) < t.tot) return; e.detail.job = charge().catch(x => { ticket(); const p = document.createElement('p'); p.id = 'stk'; p.setAttribute('role', 'alert'); p.textContent = x.message; $('tick').querySelector('.sum').after(p); if (N.live) N.sync().then(take).then(keys, () => { }); throw x }) });
 $('cf').onsubmit = e => { e.preventDefault(); stamp($('code').value) };
 addEventListener('hashchange', route);
 /* another window of this browser saved something: take it over, so cashier and owner stay in step */
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { S = { ...fresh(), ...JSON.parse(e.newValue) } } catch { return } const v = document.body.dataset.v; if (v === 'owner') window.EZOWNER?.draw(); if (v === 'cashier') { keys(); ticket(); kitchen() } if (v === 'home') { cards(); pass(); alerts() } });
-window.EZAPP = { get S() { return S }, save, MENU, by, CATS, SEED, SEEDN, peso, esc, img, price, left, gone, edit, hist };
-const start = d => { let o; try { o = JSON.parse(localStorage.getItem(KEY)) } catch { } S = { ...fresh(), ...(o || {}), ...(d?.v ? d : {}) }; S.orders.forEach(o => { o.day ||= K.day(); o.pay ||= 'Cash' }); { const f = K.fresh(); S.sup = { ...f.sup, ...S.sup }; S.rec = { ...f.rec, ...S.rec } } $('pt').value = S.pt; $('pb').value = S.pb; chips('cats', cat, 'cat'); how(true); clock(); route(); setInterval(clock, 20000) };
+/* ---------- one way to change shared things: on the server when there is one, in this browser when it is a demo */
+function toast(m) { let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'alert') } (document.querySelector('dialog[open]') || document.body).append(t); t.textContent = m; t.getAnimations().forEach(a => a.cancel()); t.animate([{ transform: 'translate(-50%,60px)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1, offset: .08 }, { transform: 'translate(-50%,0)', opacity: 1, offset: .92 }, { transform: 'translate(-50%,30px)', opacity: 0 }], { duration: 4200, easing: 'ease-out', fill: 'both' }) }
+async function act(op, args, local) { if (!N.live) { local(); save(); return true } try { take(await N.do(op, args)); return true } catch (e) { toast(e.message); return false } }
+function take(s) { if (!s || s.same) return false; if (s.all) S.orders = []; for (const k of ['price', 'off', 'rec', 'sup', 'promos', 'demo', 'log', 'spend', 'team', 'shifts', 'drawer', 'done', 'onShift']) if (s[k] !== undefined) S[k] = s[k]; S.n = s.next; const m = new Map(S.orders.map(o => [o.n, o])); for (const o of s.orders) m.set(o.n, o); S.orders = [...m.values()].sort((a, b) => a.n - b.n); return true }
+const forget = () => { const a = S.alerts, st = [S.stamps, S.reward], sold = S.sold, p = S.price, pr = S.promos; S = fresh(); Object.assign(S, { alerts: a, stamps: st[0], reward: st[1], sold, price: p, promos: pr, orders: [], demo: false }) };
+/* fresh numbers from the server: staff every 4 seconds, customers every minute, never while the page is hidden */
+async function pull(first) {
+  if (!N.live || document.hidden && !first) return; const v = document.body.dataset.v, typing = document.activeElement?.matches?.('#obox input,#obox select,#promo input,#promo textarea,#tick input,#tick select');
+  try { if (N.user && v !== 'home') { if (!take(await N.sync()) || !N.user) return; if (v === 'cashier') { keys(); kitchen(); if (!typing) ticket(); shift() } if (v === 'owner' && !typing) EZOWNER.draw() } else { const m = await N.menu(); if (Object.keys(m.price).length) { S.price = m.price; S.sold = m.gone; if (m.promos) S.promos = m.promos; if (v === 'home') { cards(); alerts() } } } } catch { }
+}
+const shift = () => { const b = $('myclock'); b.hidden = !N.live || !N.user; b.textContent = S.onShift ? 'Clock out' : 'Clock in' };
+document.addEventListener('click', e => { if (e.target.closest('#myclock')) act('clock', {}, () => { }).then(shift); if (e.target.closest('.out')) N.logout() });
+N.ready.then(async () => {
+  if (!N.live) return route(); document.documentElement.classList.add('live'); let a = false; try { a = JSON.parse(localStorage.getItem('ezzie-live'))?.alerts } catch { } S = fresh(); Object.assign(S, { alerts: !!a, orders: [], stamps: 0, codes: {}, demo: false }); $('pt').value = $('pb').value = ''; if (N.user) try { take(await N.sync()) } catch { }
+  try { Object.assign(S, await N.stamps()) } catch { } await pull(true); route(); if (N.user) shift(); const c = new URLSearchParams(location.search).get('s'); if (c) { history.replaceState(null, '', '/#stamps'); route(); $('stamps').scrollIntoView(); stamp(c) }
+  let n = 0; setInterval(() => { n++; if (N.user && document.body.dataset.v !== 'home' || n % 15 === 0) pull() }, 4000); document.addEventListener('visibilitychange', () => pull()); addEventListener('ez-view', () => { pull(); if (N.user) shift() });
+});
+window.EZAPP = { get S() { return S }, act, take, forget, toast, route: () => route(), save, MENU, by, CATS, SEED, SEEDN, peso, esc, img, price, left, gone, edit, hist };
+const start = d => { let o; try { o = JSON.parse(localStorage.getItem(KEY)) } catch { } S = { ...fresh(), ...(o || {}), ...(d?.v ? d : {}) }; S.orders.forEach(o => { o.day ||= K.day(); o.pay ||= 'Cash' }); S.team = S.team.map((p, i) => typeof p === 'string' ? { id: i + 1, name: p, role: 'cashier' } : p); { const f = K.fresh(); S.sup = { ...f.sup, ...S.sup }; S.rec = { ...f.rec, ...S.rec } } $('pt').value = S.pt; $('pb').value = S.pb; chips('cats', cat, 'cat'); how(true); clock(); route(); setInterval(clock, 20000) };
 window.EZMENU = MENU; window.EZprice = id => gone(id) ? 'Sold out' : peso(price(id)); const hot = window.claude?.hot; hot?.snapshot?.(() => S); hot?.ready ? hot.ready(start) : start(hot?.data);
 }
