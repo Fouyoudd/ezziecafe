@@ -1,5 +1,5 @@
 """Ezzie Cafe, modelled from the reference photo. Metres. Facade on y=0, street towards -y."""
-import sys,os;sys.path.insert(0,'/home/claude/bl')
+import sys,os;HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
 from common import *
 import drinks
 def P(px,py):return (px-655)/95,(612-py)/95
@@ -63,11 +63,11 @@ def scene():
         pts=[(a+(b-a)*t,-1.4,2.66-.2*4*t*(1-t)) for t in np.linspace(0,1,13)];tube(pts,.006,cab)
         for q in pts[1::3]:dup(b0,(q[0],q[1],q[2]-.075));dup(c0,(q[0],q[1],q[2]-.028))
     # ---------- lettering
-    gold=mat('gold','#d9bf92',.4,.3);F='/home/claude/bl/ser.ttf';text('EZZIE&CO.',.2,gold,(-1.52,1.45,1.72),font=F,ex=.012);text('CAFE',.1,gold,(-1.52,1.45,1.55),font=F,sp=1.3)
+    gold=mat('gold','#d9bf92',.4,.3);F=HERE+'/ser.ttf';text('EZZIE&CO.',.2,gold,(-1.52,1.45,1.72),font=F,ex=.012);text('CAFE',.1,gold,(-1.52,1.45,1.55),font=F,sp=1.3)
     box(3.3,.1,2.9,wall,(-2.3,1.55,1.5),b=0)
-    text('LIFE IS SHORT.\nSTAY AWAKE FOR IT.',.078,mat('lw','#f5f2e6',.5,emit=.15),(1.96,-.02,1.72),font='/home/claude/bl/ser.ttf',ex=.008)
+    text('LIFE IS SHORT.\nSTAY AWAKE FOR IT.',.078,mat('lw','#f5f2e6',.5,emit=.15),(1.96,-.02,1.72),font=HERE+'/ser.ttf',ex=.008)
     # ---------- umbrella
-    um=mat('umb','#2f7d3a',.8,var=['#38893f'],vs=2,bump=.15,bs=120,tl=.35);C=V((-.15,-2.35,0));vs=[];fs=[];nr=10;ns=8*8
+    um=mat('umb','#215a38',.8,var=['#296842'],vs=2,bump=.15,bs=120,tl=.35);C=V((-.15,-2.35,0));vs=[];fs=[];nr=10;ns=8*8
     for j in range(nr+1):
         t=j/nr
         for i in range(ns):
@@ -112,7 +112,7 @@ def scene():
     Z=1.06
     def card(w,h,x,y,c,rz=0,lines=5,tx=None,tc='#ffffff'):
         p=bpy.data.objects.new('c',None);add(p,loc=(x,y,Z+h/2),rot=(-.12,0,rz));box(w,.015,h,mat('cd'+c,c,.35,coat=.4),b=.004,parent=p)
-        if tx:text(tx,h*.17,mat('t'+tc,tc,.5),(0,-.012,h*.12),font='/home/claude/bl/cap.ttf',ex=.001).parent=p
+        if tx:text(tx,h*.17,mat('t'+tc,tc,.5),(0,-.012,h*.12),font=HERE+'/cap.ttf',ex=.001).parent=p
         for i in range(lines):box(w*U(.4,.75),.003,h*.022,mat('t'+tc,tc,.5),(0,-.01,-h*.12-i*h*.06),b=0,parent=p)
     card(.3,.38,.12,-.38,'#3f9a86',.05,4,'BEST\nDRINK');card(.29,.4,1.02,-.33,'#d8c51f',-.1,3,'FRESH\nMATCHA','#1c3d1c');card(.2,.27,-.42,-.55,'#efe9d8',.1,6,None,'#6e3f24')
     for i,c in enumerate(['#c9462a','#e7dfc9','#2f6f5a','#d99a2b']):box(.14,.05,.2,mat('bk'+c,c,.5),(-.22+i*.012,-.35+i*.055,Z+.1),b=.006)
@@ -140,8 +140,8 @@ def scene():
         for i in range(9):
             t=i/8;tube([((.05+.13*math.sin(t*pi*.55))*math.cos(a)+x,(.05+.13*math.sin(t*pi*.55))*math.sin(a)+y,z-t*.15) for a in np.linspace(0,2*pi,24,endpoint=False)],.0065,rat,cyc=True)
         for a in np.linspace(0,2*pi,18,endpoint=False):tube([((.05+.13*math.sin(t*pi*.55))*math.cos(a)+x,(.05+.13*math.sin(t*pi*.55))*math.sin(a)+y,z-t*.15) for t in np.linspace(0,1,6)],.004,rat)
-        ico(.045,mat('pb','#ffcf86',.3,emit=14),3,loc=(x,y,z-.08));tube([(x,y,z),(x,y,2.95)],.004,black,smooth=False)
-        l=bpy.data.lights.new('pl','POINT');l.color=(1,.62,.3);l.shadow_soft_size=.06;o=bpy.data.objects.new('pl',l);add(o,loc=(x,y,z-.2));PL.append(l)
+        ico(.045,mat('pb','#ffcf86',.3,emit=14),3,loc=(x,y,z-.08)).visible_glossy=False;tube([(x,y,z),(x,y,2.95)],.004,black,smooth=False)
+        l=bpy.data.lights.new('pl','POINT');l.color=(1,.62,.3);l.shadow_soft_size=.06;l.specular_factor=0;o=bpy.data.objects.new('pl',l);add(o,loc=(x,y,z-.2));PL.append(l)
     # room: fan, folding chairs, table
     fx,fy=-1.02,-.25;cyl(.17,.03,white,(fx,fy,.17));cyl(.014,.85,white,(fx,fy,.6))
     for i in range(9):tube([(fx+.2*(1-abs(i-4)/9)*math.cos(a)*1.0,fy-.05-.04*math.cos((i-4)*.35),1.18+.2*(1-abs(i-4)/9)*math.sin(a)) for a in np.linspace(0,2*pi,28,endpoint=False)],.0028,steel,cyc=True)
@@ -194,7 +194,7 @@ def scene():
     for i in range(1500):o=bpy.data.objects.new('g',blade);o.location=(-6.1+U(-1.2,1.2),-3.6+U(-1.5,1.5),.18);o.rotation_euler=(U(.9,1.6),0,U(0,6.28));o.scale=(U(.6,1.3),)*3;bpy.context.scene.collection.objects.link(o)
     # palms
     bark=mat('bark','#7d5e3f',.92,var=['#b3946a','#56402b','#94744e'],vs=5,stretch=(1,1,7),bump=1,bs=14);frm=[]
-    fmat=lv('palm','#3f8a2c',['#79ad3c','#2c6a22'],.38)
+    fmat=lv('palm','#33692a',['#5a8433','#23541e'],.38)
     for v in range(4):
         L=2.5+.2*v;vs=[];fs=[];N=64;dr=.75+.12*v
         def rc(t):a=t*dr*1.7;return V((0,L*math.sin(a)/(dr*1.7),-L*(1-math.cos(a))/(dr*1.7)))
@@ -249,25 +249,32 @@ def scene():
     for i in range(90):o=bpy.data.objects.new('d',dry);o.location=(U(-6,7),U(-6.5,-1),.012);o.rotation_euler=(U(-.2,.2),U(-.3,.3),U(0,6.28));o.scale=(U(.6,1.2),)*3;bpy.context.scene.collection.objects.link(o)
     # ---------- the hero latte on the counter
     root=bpy.data.objects.new('drink',None);add(root,loc=(.58,-.64,Z+.0052),rot=(0,0,.4));root.scale=(.0115,)*3
-    for nm,obs,_ in drinks.build('latte',False):
+    parts=drinks.build('latte',False);one=drinks.body('tumbler',1.32,6.7,MATS.get('L') or bpy.data.materials['L'])   # one liquid, no seams between layers
+    for nm,obs,_ in parts:
+        if nm in('Condensed milk','Almond or fresh milk','Espresso'):
+            for o in obs:bpy.data.objects.remove(o)
+            continue
         for o in obs:
             if not o.parent:o.parent=root
+    one.parent=root;bs=one.data.materials[0].node_tree.nodes['Principled BSDF'];bs.inputs['Subsurface Scale'].default_value=.003;bs.inputs['Subsurface Weight'].default_value=.15
     # ---------- light
+    for o in bpy.context.scene.objects:
+        if o.type in('MESH','CURVE') and o.data.materials and o.data.materials[0] and o.data.materials[0].name in('bulb','pb','rat'):o.visible_glossy=False   # no stray lamp spots on the counter
     s=bpy.context.scene;wdr=bpy.data.worlds.new('w');s.world=wdr;wdr.use_nodes=True;N=wdr.node_tree.nodes;L=wdr.node_tree.links;bg=N['Background']
     sky=N.new('ShaderNodeTexSky');sky.sky_type='MULTIPLE_SCATTERING';sky.sun_disc=False;sky.air_density=1.1;sky.aerosol_density=.6
     tc=N.new('ShaderNodeTexCoord');se=N.new('ShaderNodeSeparateXYZ');L.new(tc.outputs['Generated'],se.inputs[0]);mp=N.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(2.2,2.2,5);mp.inputs['Location'].default_value=(.9,.3,.55);L.new(tc.outputs['Generated'],mp.inputs[0]);n=N.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=1.7;n.inputs['Detail'].default_value=9;n.inputs['Roughness'].default_value=.52;L.new(mp.outputs[0],n.inputs['Vector']);r=N.new('ShaderNodeValToRGB');r.color_ramp.elements[0].position=.53;r.color_ramp.elements[1].position=.7;L.new(n.outputs[0],r.inputs[0])
     mx=N.new('ShaderNodeMix');mx.data_type='RGBA';L.new(r.outputs[0],mx.inputs[0]);L.new(sky.outputs[0],mx.inputs[6]);L.new(mx.outputs[2],bg.inputs[0])
     kl=bpy.data.lights.new('key','AREA');kl.size=.5;kl.color=(1,.8,.58);ko=bpy.data.objects.new('key',kl);add(ko);aim(ko,(-.05,-1.5,1.9),(.58,-.64,1.12));kl.spread=1.4;kl.specular_factor=.12
-    sun=bpy.data.lights.new('sun','SUN');sun.angle=.012;so=bpy.data.objects.new('sun',sun);add(so)
+    sun=bpy.data.lights.new('sun','SUN');sun.angle=.012;sun.specular_factor=.3;so=bpy.data.objects.new('sun',sun);add(so)
     return dict(key=kl,sky=sky,cloud=mx.inputs[7],bg=bg,sun=sun,so=so,pl=PL,bulb=MATS['bulb'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'],pb=MATS['pb'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'])
 def sm(a,b,x):x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)
 def lerp(a,b,t):return a+(b-a)*t
 def look(L,t):
     """t 0 afternoon .. 1 dusk"""
-    s=bpy.context.scene;el=lerp(math.radians(42),math.radians(1.5),sm(0,1,t));az=lerp(-.62,-1.15,t)  # from front-left
+    s=bpy.context.scene;el=lerp(math.radians(33),math.radians(1.5),sm(0,1,t));az=lerp(-.62,-1.15,t)  # from front-left
     L['key'].energy=lerp(0,3.2,sm(.6,1,t));L['sky'].sun_elevation=el;L['sky'].sun_rotation=pi+az*-1;L['bg'].inputs[1].default_value=lerp(.17,.36,sm(.35,1,t))
     d=V((math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(max(el,.06))));L['so'].rotation_euler=d.to_track_quat('Z','Y').to_euler()
-    k=sm(.45,1,t);L['sun'].energy=lerp(6.2,.12,sm(.1,.95,t));L['sun'].color=(1,lerp(.93,.5,sm(.1,.9,t)),lerp(.82,.24,sm(.1,.9,t)))
+    k=sm(.45,1,t);L['sun'].energy=lerp(6.2,.12,sm(.1,.95,t));L['sun'].color=(1,lerp(.87,.5,sm(.1,.9,t)),lerp(.68,.24,sm(.1,.9,t)))
     c=(lerp(9,1.6,sm(.2,1,t)),lerp(9.2,.85,sm(.2,1,t)),lerp(9.6,.8,sm(.2,1,t)));L['cloud'].default_value=(*c,1)
     for p in L['pl']:p.energy=lerp(9,20,k)
     L['bulb'].default_value=lerp(5,42,k);L['pb'].default_value=lerp(8,16,k);s.view_settings.exposure=lerp(.18,.7,k);s.view_settings.look='AgX - Medium High Contrast'

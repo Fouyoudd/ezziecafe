@@ -1,31 +1,8 @@
-/* The scroll film, the take-apart viewer, and the two opening effects. */
+/* The take-apart viewer and the two opening effects. The walk-in is in walk.js, page movement in motion.js. */
 {
 const $ = i => document.getElementById(i), still = matchMedia('(prefers-reduced-motion:reduce)').matches, DN = 27;
-const SHEET = { d: [10, 3, 1088, 612], p: [8, 4, 450, 800] }; /* sheets, columns, frame size */
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), sm = (p, a, b) => { const t = cl((p - a) / (b - a)); return t * t * (3 - 2 * t) }, mix = (a, b, t) => a + (b - a) * t;
-const seen = {}; const io = new IntersectionObserver(es => es.forEach(e => seen[e.target.id] = e.isIntersecting), { rootMargin: '120px' }); io.observe($('stage')); io.observe($('lab'));
-
-/* ---------- film: rendered frames, scrubbed by the scroll */
-const prog = () => { const h = $('hero'), r = h.getBoundingClientRect(); return cl((60 - r.top) / (r.height - $('stage').offsetHeight)) };
-const says = document.querySelectorAll('.say'), skies = document.querySelectorAll('.sky'), SAY = [[-1, .16], [.34, .66], [.86, 2]];
-const film = (() => {
-  const cv = $('film'), g = cv.getContext('2d'); let set = '', im = [], got = 0, last = '', cur = 0, prev = 0;
-  function load(k) {
-    set = k; const n = EZFILM[k].length, mine = im = Array(n).fill(null); got = 0; last = ''; const [N, C, fw, fh] = SHEET[k], order = [0, N >> 1, ...Array(N).keys()].filter((x, i, a) => a.indexOf(x) === i); $('load').textContent = 'Loading the café';
-    let q = 0; const next = () => { if (im !== mine || q >= N) return; const s = order[q++], o = new Image(); o.onload = async () => { for (let z = 0; s + z * N < n; z++) { mine[s + z * N] = await createImageBitmap(o, z % C * fw, Math.floor(z / C) * fh, fw, fh).catch(() => null); if (im !== mine) return; last = '' } if (++got) $('load').textContent = ''; next() }; o.onerror = next; o.src = `reel/${k}${s}.webp` }; next(); next();
-  }
-  const near = (i, d) => { for (let k = 0; k < im.length; k++) { const j = i + k * d; if (j < 0 || j >= im.length) return null; if (im[j]) return [j, im[j]] } return null };
-  const put = (o, a) => { const w = cv.width, h = cv.height, s = Math.max(w / o.width, h / o.height), W = o.width * s, H = o.height * s; g.globalAlpha = a; g.drawImage(o, (w - W) / 2, (h - H) * .62, W, H) };
-  return now => {
-    const st = $('stage'), k = st.clientWidth / st.clientHeight < .9 ? 'p' : 'd'; if (k !== set) load(k); const dt = Math.min(.05, (now - prev) / 1000); prev = now;
-    const t = prog(); cur += (t - cur) * (still ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(t - cur) < .0004) cur = t; if (!seen.stage) return;
-    const r = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(st.clientWidth * r), h = Math.round(st.clientHeight * r), key = cur + ':' + w + ':' + h; if (key === last) return; last = key; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h }
-    const Q = EZFILM[set]; let z = 0; while (z < Q.length - 2 && Q[z + 1] <= cur) z++; const f = z + cl((cur - Q[z]) / (Q[z + 1] - Q[z])), a = near(Math.floor(f), -1) || near(Math.ceil(f), 1), b = near(Math.ceil(f), 1); if (a) { g.globalAlpha = 1; g.clearRect(0, 0, w, h); put(a[1], 1); if (b && b[0] > a[0]) { const m = (f - a[0]) / (b[0] - a[0]); if (m > .02) put(b[1], m) } }
-    skies[1].style.opacity = sm(cur, .3, .75); skies[0].style.transform = skies[1].style.transform = `scale(${1 + cur * .25})`;
-    const hl = $('hl'); hl.style.opacity = 1 - sm(cur, .12, .27); hl.style.transform = `translateY(${-cur * 90}px) scale(${1 + cur * .9})`; hl.style.transformOrigin = '50% 100%';
-    says.forEach((e, i) => { const o = (i ? sm(cur, SAY[i][0], SAY[i][0] + .07) : 1) * (1 - sm(cur, SAY[i][1] - .06, SAY[i][1])); e.style.opacity = o; e.style.visibility = o < .03 ? 'hidden' : 'visible'; e.style.transform = `translateY(${(1 - o) * 26}px)` });
-  };
-})();
+const seen = {}; const io = new IntersectionObserver(es => es.forEach(e => seen[e.target.id] = e.isIntersecting), { rootMargin: '120px' }); io.observe($('lab'));
 
 /* ---------- viewer: live 3D food, rendered drinks */
 let B = null;
@@ -98,5 +75,5 @@ let shutting = false; async function shutter() {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-shut]')) { e.preventDefault(); shutter() } });
 
-const loop = n => { requestAnimationFrame(loop); if (document.body.dataset.v !== 'home') return; film(n); if (seen.lab) need(); if (B) B.draw(n) }; requestAnimationFrame(loop);
+const loop = n => { requestAnimationFrame(loop); if (document.body.dataset.v !== 'home') return; EZWALK(n); if (seen.lab) need(); if (B) B.draw(n) }; requestAnimationFrame(loop);
 }
