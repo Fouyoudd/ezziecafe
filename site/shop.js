@@ -2,6 +2,9 @@
    Everything here is a SAMPLE until the owner types the real amounts, recipes and costs.
    have / low are in the unit shown (g, ml or pcs). cost is pesos per one unit. */
 window.EZSHOP = (() => {
+/* the free 8th drink is not confirmed by the owner. Set to true to bring the stamp card back everywhere */
+const OFFER = false; document.documentElement.classList.toggle('nooffer', !OFFER);
+const LINKS = { g: '', f: 'https://www.facebook.com/profile.php?id=61590320235919' };
 const GROUPS = ['Coffee and drinks', 'Milk and cream', 'Fruit and vegetables', 'Meat and eggs', 'Bread and dry goods', 'Sauces and toppings', 'Cups and packaging'];
 const SUPPLY = {}; `beans|Coffee beans|g|0|3000|800|0.9
 sugar|Sugar|g|0|5000|1500|0.09
@@ -81,7 +84,7 @@ chickteri chicken170 rice90 cabbage60 teriyaki45 oil10 box1 napkin1
 beef beef150 rice90 garlic12 mushroom40 oil10 box1 napkin1`.split('\n').forEach(l => { const [id, ...r] = l.split(' '); RECIPE[id] = Object.fromEntries(r.map(x => { const [, k, n] = /^([a-z]+)([\d.]+)$/.exec(x); return [k, +n] })) });
 const num = t => { const n = parseFloat(String(t).replace(/[,\s₱]/g, '')); return Number.isFinite(n) ? n : NaN }; /* 1,000 is one thousand */
 const day = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
-const fresh = () => ({ demo: true, sup: Object.fromEntries(Object.values(SUPPLY).map(s => [s.id, { have: s.have, low: s.low, cost: s.cost, full: Math.max(s.have, s.low * 3) }])), rec: JSON.parse(JSON.stringify(RECIPE)), log: [], spend: [], team: [], shifts: [], drawer: {}, done: {} });
+const fresh = () => ({ demo: true, sup: Object.fromEntries(Object.values(SUPPLY).map(s => [s.id, { have: s.have, low: s.low, cost: s.cost, full: Math.max(s.have, s.low * 3) }])), rec: JSON.parse(JSON.stringify(RECIPE)), log: [], spend: [], team: [], shifts: [], drawer: {}, done: {}, links: { ...LINKS } });
 /* one cart line: a large drink uses 30% more, almond milk replaces fresh milk */
 const need = (S, l) => { const o = {}; for (const [k, n] of Object.entries(S.rec[l.id] || {})) { const pc = SUPPLY[k]?.unit === 'pcs', a = l.lg && !pc ? n * 1.3 : n, kk = l.al && k === 'milk' ? 'almond' : k; o[kk] = (o[kk] || 0) + a } return o };
 const total = (S, lines) => { const o = {}; for (const l of lines) for (const [k, n] of Object.entries(need(S, l))) o[k] = Math.round(((o[k] || 0) + n * l.q) * 100) / 100; return o };
@@ -90,5 +93,5 @@ const can = (S, id) => { let n = Infinity, by = ''; for (const [k, a] of Object.
 const cost = (S, lines) => Object.entries(total(S, lines)).reduce((s, [k, n]) => s + n * (S.sup[k]?.cost || 0), 0);
 const take = (S, used, sign = -1) => { for (const [k, n] of Object.entries(used)) if (S.sup[k]) S.sup[k].have = Math.max(0, Math.round((S.sup[k].have + sign * n) * 100) / 100) };
 const amount = (n, u) => { const f = v => v.toLocaleString('en-PH', { maximumFractionDigits: 2 }); return u === 'g' && n >= 1000 ? f(n / 1000) + ' kg' : u === 'ml' && n >= 1000 ? f(n / 1000) + ' L' : f(n) + ' ' + u };
-return { GROUPS, SUPPLY, RECIPE, num, day, fresh, need, total, short, can, cost, take, amount };
+return { OFFER, LINKS, GROUPS, SUPPLY, RECIPE, num, day, fresh, need, total, short, can, cost, take, amount };
 })();
