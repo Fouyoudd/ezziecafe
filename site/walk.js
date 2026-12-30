@@ -41,7 +41,9 @@ function targets(w, h) {
   fb.forEach(f => { gl.deleteTexture(f.c); gl.deleteTexture(f.k); gl.deleteRenderbuffer(f.d); gl.deleteFramebuffer(f.f) });
   fb = [0, 1].map(() => { const o = { f: gl.createFramebuffer(), c: gl.createTexture(), k: gl.createTexture(), d: gl.createRenderbuffer() }; gl.bindFramebuffer(gl.FRAMEBUFFER, o.f); [[o.c, 0], [o.k, 1]].forEach(([t, i]) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0) }); gl.bindRenderbuffer(gl.RENDERBUFFER, o.d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, o.d); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); return o });
 }
-function grid(k) { const [w, h] = EZWALKDATA[k].grid, a = new Uint32Array((w - 1) * (h - 1) * 6); let i = 0; for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) { const q = y * w + x; a[i++] = q; a[i++] = q + w; a[i++] = q + 1; a[i++] = q + 1; a[i++] = q + w; a[i++] = q + w + 1 } const b = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a, gl.STATIC_DRAW); return { b, n: i } }
+function grid(k) { /* phones use every second point: a quarter of the triangles */
+  const [w, h] = EZWALKDATA[k].grid, st = k === 'p' ? 2 : 1, xs = [], ys = []; for (let x = 0; x < w - 1; x += st) xs.push(x); xs.push(w - 1); for (let y = 0; y < h - 1; y += st) ys.push(y); ys.push(h - 1); const a = new Uint32Array((xs.length - 1) * (ys.length - 1) * 6); let i = 0;
+  for (let y = 0; y < ys.length - 1; y++) for (let x = 0; x < xs.length - 1; x++) { const p = ys[y] * w + xs[x], q = ys[y] * w + xs[x + 1], r = ys[y + 1] * w + xs[x], t = ys[y + 1] * w + xs[x + 1]; a[i++] = p; a[i++] = r; a[i++] = q; a[i++] = q; a[i++] = r; a[i++] = t } const b = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a, gl.STATIC_DRAW); return { b, n: i } }
 function drop(k) { if (k.tex) { gl.deleteTexture(k.tex); gl.deleteTexture(k.dt); k.tex = null } }
 /* files download once and stay small in memory; only the pictures near the camera are unpacked */
 function load(k) {
@@ -77,7 +79,7 @@ function frame(now) {
   const live = keys.filter(e => !e.bad); let i = 0; while (i < live.length - 2 && live[i + 1].t <= cur) i++;
   live.forEach((e, j) => { if (j < i - 2 || j > i + 3) drop(e) }); const want = [live[i], live[i + 1], live[i + 2], live[i - 1]].filter(Boolean); const w0 = want.find(e => e.dep && !e.tex && !e.busy); if (w0 && !want.some(e => e.busy)) unpack(w0);
   let A = i, B = i + 1; while (A >= 0 && !live[A].tex) A--; if (!live[B]?.tex) B = -1; if (A < 0) { if (B < 0) return; A = B; B = -1 }
-  const q = Math.min(devicePixelRatio || 1, W < 700 ? 1.6 : 1.5, 1920 / Math.max(W, 1) * 1.1), w = Math.round(W * q), h = Math.round(H * q); if (size !== w + 'x' + h) { size = w + 'x' + h; cv.width = w; cv.height = h; targets(w, h); last = '' }
+  const q = Math.min(devicePixelRatio || 1, W < 700 ? (navigator.hardwareConcurrency || 8) <= 6 ? 1.2 : 1.5 : 1.5, 1920 / Math.max(W, 1) * 1.1), w = Math.round(W * q), h = Math.round(H * q); if (size !== w + 'x' + h) { size = w + 'x' + h; cv.width = w; cv.height = h; targets(w, h); last = '' }
   const key = [cur, sx.toFixed(4), sy.toFixed(4), A, B, size].join(); if (key === last) return; last = key;
   const c = cam(set, cur, sx * .02, -sy * .012), a = W / H, I = c.w / c.h, z = 1.045, S = a > I ? [z, z * a / I] : [z * I / a, z], off = .24 * (S[1] - z), ta = live[A].t, tb = B < 0 ? 1 : live[B].t, m = B < 0 ? 0 : sm(cl((cur - ta) / (tb - ta)), .3, .7);
   layer(live[A], c, S, off, fb[0], w, h); layer(B < 0 || m <= 0 ? null : live[B], c, S, off, fb[1], w, h);

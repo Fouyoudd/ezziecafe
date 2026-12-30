@@ -11,12 +11,11 @@ const MENU = [
 ].map(([id, name, cat, price, ing]) => ({ id, name, cat, price, ing }));
 const by = Object.fromEntries(MENU.map(m => [m.id, m]));
 const SEED = [[10, 'latte', 3], [10, 'pancakes', 2], [11, 'eggdrop', 3], [11, 'icedcoffee', 2], [12, 'friedchicken', 4], [12, 'beef', 2], [12, 'soda', 3], [13, 'porkteri', 3], [13, 'latte', 2], [14, 'matcha', 3], [15, 'fries', 2], [15, 'latte', 3], [15, 'oreo', 2], [16, 'pizza', 2], [16, 'avocado', 3]], SEEDN = 17;
-/* sample stock: servings left. full is the last amount set by the owner, so the bars have something to compare with */
-const STOCK = { latte: 24, icedcoffee: 30, matcha: 18, oreo: 12, avocado: 9, soda: 20, pizza: 8, eggdrop: 14, grilled: 16, nachos: 10, fries: 22, pancakes: 12, icewaffle: 9, chickwaffle: 7, friedchicken: 20, buffalo: 14, porkteri: 12, chickteri: 13, beef: 4 }, LOW = 5;
-const fresh = () => ({ stock: { ...STOCK }, full: { ...STOCK, beef: 15 },  v: 1, price: {}, off: {}, cart: [], type: 'Dine-in', disc: '', rcode: '', pay: 'Cash', cash: '', orders: [], n: 18, codes: {}, stamps: 5, reward: '', alerts: false, promos: [{ t: 'Avocado shake is back', b: 'Fresh avocados today, ₱115 while they last.' }], pt: 'Rainy day matcha', pb: 'Any matcha drink with free oat cookies until 6 PM.', kit: 0 });
+const LOW = 5, K = EZSHOP;
+const fresh = () => ({ ...K.fresh(),  v: 1, price: {}, off: {}, cart: [], type: 'Dine-in', disc: '', rcode: '', pay: 'Cash', cash: '', orders: [], n: 18, codes: {}, stamps: 5, reward: '', alerts: false, promos: [{ t: 'Avocado shake is back', b: 'Fresh avocados today, ₱115 while they last.' }], pt: 'Rainy day matcha', pb: 'Any matcha drink with free oat cookies until 6 PM.', kit: 0 });
 let S = fresh(), cat = -1, pcat = -1;
 const KEY = 'ezzie-preview-1', save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch { } };
-const price = id => S.price[id] ?? by[id].price, left = id => S.stock[id] ?? 0, gone = id => !!S.off[id] || left(id) < 1, inCart = id => S.cart.reduce((n, l) => n + (l.id === id ? l.q : 0), 0), img = (id, a = '') => `<img src="img/${id}.webp" alt="${a}" loading="lazy">`;
+const price = id => S.price[id] ?? by[id].price, left = id => K.can(S, id).n, gone = id => !!S.off[id] || left(id) < 1, inCart = id => S.cart.reduce((n, l) => n + (l.id === id ? l.q : 0), 0), img = (id, a = '') => `<img src="img/${id}.webp" alt="${a}" loading="lazy">`;
 const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'ACDEFGHJKMNPQRTUVWXY34679'[b % 25]).join('');
 
 /* customer */
@@ -74,56 +73,38 @@ function ticket() {
   calc();
 }
 function calc() {
-  const t = totals(), c = parseFloat(S.cash) || 0, short = S.pay === 'Cash' && c < t.tot;
+  const t = totals(), c = K.num(S.cash) || 0, short = S.pay === 'Cash' && c < t.tot;
   $('offl').innerHTML = S.disc ? `<span>${t.bad ? t.why : 'Discount'}</span><span>${t.bad ? '' : '−' + peso(t.off)}</span>` : ''; $('tot').textContent = peso(t.tot);
   $('chg').innerHTML = S.pay === 'Cash' && S.cart.length ? (c ? short ? `<span>Still needed</span><span>${peso(t.tot - c)}</span>` : `<span>Change</span><span>${peso(c - t.tot)}</span>` : '') : '';
   $('go').hidden = !S.cart.length; $('go').innerHTML = `<span>View order (${S.cart.reduce((a, l) => a + l.q, 0)})</span><span>${peso(t.tot)}</span>`; $('charge').disabled = !S.cart.length || short || t.bad;
 }
 let last = '';
 function charge() {
-  const t = totals(), c = parseFloat(S.cash) || 0, code = 'EZ-' + rnd(5);
-  S.orders.push({ n: S.n, h: new Date().getHours(), at: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), type: S.type, items: S.cart, tot: t.tot, done: 0 });
+  const t = totals(), c = K.num(S.cash) || 0, code = 'EZ-' + rnd(5);
+  S.orders.push({ n: S.n, h: new Date().getHours(), at: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), type: S.type, items: S.cart, tot: t.tot, off: t.off, pay: S.pay, day: K.day(), cost: Math.round(K.cost(S, S.cart) * 100) / 100, used: K.total(S, S.cart), done: 0 }); K.take(S, K.total(S, S.cart));
   if (S.disc === 'rw') { S.reward = ''; S.stamps = 0 }
-  S.cart.forEach(l => S.stock[l.id] = Math.max(0, left(l.id) - l.q));
   S.codes[code] = 0; last = code;
   $('dt').textContent = S.pay === 'Cash' ? 'Change: ' + peso(c - t.tot) : 'Paid with GCash'; $('dp').textContent = `Order ${S.n} is in the kitchen. Ask the customer to scan for a stamp.`;
   try { const q = qrcode(0, 'M'); q.addData(code); q.make(); $('qr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 }) } catch { $('qr').textContent = code }
   $('dc').textContent = code; Object.assign(S, { n: S.n + 1, cart: [], disc: '', rcode: '', cash: '', pay: 'Cash', type: 'Dine-in' }); save(); ticket(); keys(); $('dlg').showModal();
 }
 /* the order never goes over what is left */
-function nope(id) { ticket(); const p = document.createElement('p'); p.id = 'stk'; p.setAttribute('role', 'status'); p.textContent = `Only ${left(id)} ${by[id].name} left in stock.`; $('tick').querySelector('.sum').after(p) }
+function nope(id, l = { id }) { ticket(); const k = K.short(S, [...S.cart, { ...l, q: 1 }]); const p = document.createElement('p'); p.id = 'stk'; p.setAttribute('role', 'status'); p.textContent = k ? `Not enough ${K.SUPPLY[k].name.toLowerCase()} left for another ${by[id].name}.` : `${by[id].name} is out of stock.`; $('tick').querySelector('.sum').after(p) }
 function kitchen() {
   const l = S.orders.filter(o => !o.done); $('t-kit').textContent = l.length ? `Kitchen (${l.length})` : 'Kitchen';
   $('kit').innerHTML = l.map(o => `<article class="ko"><header><span>Order ${o.n}</span><span>${o.at}</span></header><ul>${o.items.map(i => `<li>${i.q} × ${by[i.id].name}<small>${[i.lg && 'Large', i.al && 'Almond milk'].filter(Boolean).join(', ')}</small></li>`).join('')}</ul><p class="note" style="padding:0 16px 10px">${o.type}</p><button class="btn" data-done="${o.n}">Mark as ready</button></article>`).join('') || '<p>No orders waiting. Completed orders from the cashier show up here.</p>';
   $('t-pos').setAttribute('aria-pressed', !S.kit); $('t-kit').setAttribute('aria-pressed', !!S.kit); $('pos').hidden = !!S.kit; $('kit').hidden = !S.kit;
 }
 
-/* owner */
-function owner() {
-  const rows = [...SEED.map(([h, id, q]) => ({ h, id, q, a: by[id].price * q })), ...S.orders.flatMap(o => o.items.map(i => ({ h: o.h, id: i.id, q: i.q })))], hrs = {}, cnt = {};
-  rows.forEach(r => { cnt[r.id] = (cnt[r.id] || 0) + r.q; if (r.a) hrs[r.h] = (hrs[r.h] || 0) + r.a }); S.orders.forEach(o => hrs[o.h] = (hrs[o.h] || 0) + o.tot);
-  const tot = Object.values(hrs).reduce((a, b) => a + b, 0), n = SEEDN + S.orders.length, used = Object.values(S.codes).filter(Boolean).length;
-  $('kp').innerHTML = [['Sales today', peso(tot)], ['Orders', n], ['Average order', peso(Math.round(tot / n))], ['Stamps given', 11 + used]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
-  const ks = Object.keys(hrs).map(Number), lo = Math.min(10, ...ks), hi = Math.max(19, ...ks), mx = Math.max(...Object.values(hrs)); let H = '';
-  for (let h = lo; h <= hi; h++) { const v = hrs[h] || 0; H += `<div class="${v === mx ? 'm' : ''}" title="${peso(v)}">${v === mx ? peso(v) : ''}<i style="height:${v / mx * 74}%"></i>${h % 12 || 12}${h < 12 ? 'a' : 'p'}</div>` } $('hrs').innerHTML = H;
-  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 6); $('best').innerHTML = top.map(([id, q]) => `<div class="bar"><span>${by[id].name}</span><i style="width:${q / top[0][1] * 100}%"></i><b>${q}</b></div>`).join('');
-  $('hist').innerHTML = '<b>Sent</b>' + S.promos.slice(0, 4).map(p => `<div class="push" style="background:var(--mist)"><b>${esc(p.t)}</b>${esc(p.b)}</div>`).join('');
-}
+/* owner: the tabs are in owner.js */
+function hist() { $('hist').innerHTML = '<b>Sent</b>' + S.promos.slice(0, 4).map(p => `<div class="push" style="background:var(--mist)"><b>${esc(p.t)}</b>${esc(p.b)}</div>`).join('') }
 const edit = () => $('eds').innerHTML = MENU.map(m => `<div class="ed">${img(m.id)}<span>${m.name}</span><input class="inp" id="p-${m.id}" data-price="${m.id}" inputmode="decimal" value="${price(m.id)}" aria-label="Price of ${m.name}"><button class="chip" data-off="${m.id}" aria-pressed="${!gone(m.id)}">${S.off[m.id] ? 'Sold out' : left(m.id) < 1 ? 'No stock' : 'Available'}</button></div>`).join('');
-
-/* stock */
-function stock() {
-  const sum = f => MENU.filter(f).reduce((n, m) => n + left(m.id), 0), low = MENU.filter(m => left(m.id) <= LOW).length;
-  $('stsum').innerHTML = `<div><b>${sum(m => m.cat === 0)}</b>drinks left</div><div><b>${sum(m => m.cat > 0)}</b>food servings left</div><div class="${low ? 'low' : ''}"><b>${low}</b>${low === 1 ? 'item' : 'items'} running low</div>`;
-  $('stock').innerHTML = CATS.map((c, i) => `<div><h3>${c}</h3>${MENU.filter(m => m.cat === i).map(m => { const n = left(m.id), f = Math.max(S.full[m.id] || 0, n, 1); return `<div class="sr ${n <= LOW ? 'lo' : ''}">${img(m.id)}<span>${m.name}${n < 1 ? '<em>Sold out</em>' : n <= LOW ? '<em>Low</em>' : ''}</span><div class="lv"><i style="width:${n / f * 100}%"></i></div><div class="ct"><button class="st" data-st="${m.id},-1" aria-label="One less ${m.name} in stock">−</button><input data-stock="${m.id}" inputmode="numeric" value="${n}" aria-label="${m.name} in stock"><button class="st" data-st="${m.id},1" aria-label="One more ${m.name} in stock">+</button></div></div>` }).join('')}</div>`).join('');
-}
-function setStock(id, n) { S.stock[id] = Math.min(9999, Math.max(0, n)); if (S.stock[id] > (S.full[id] || 0)) S.full[id] = S.stock[id]; if (inCart(id) > S.stock[id]) S.cart = S.cart.filter(l => l.id !== id) }
 
 /* screens */
 function route() {
   const h = location.hash.slice(1), v = h === 'cashier' || h === 'owner' ? h : 'home', was = document.body.dataset.v; document.body.dataset.v = v;
   ['home', 'cashier', 'owner'].forEach(x => $('v-' + x).hidden = x !== v); document.querySelectorAll('#demo a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (v === 'cashier') { keys(); ticket(); kitchen() } if (v === 'owner') { owner(); edit(); stock() } if (v === 'home') { cards(); pass(); alerts() }
+  if (v === 'cashier') { keys(); ticket(); kitchen() } if (v === 'owner') window.EZOWNER?.draw(); if (v === 'home') { cards(); pass(); alerts() }
   if (was && was !== v || h === 'home') { const t = v === 'home' && h !== 'home' && $(h); t ? t.scrollIntoView() : scrollTo(0, 0) } dispatchEvent(new Event('ez-view'));
 }
 document.addEventListener('click', e => {
@@ -131,9 +112,9 @@ document.addEventListener('click', e => {
   if (d.cat) { cat = +d.cat; chips('cats', cat, 'cat'); cards(); dispatchEvent(new CustomEvent('ez-cards', { detail: { cat } })) }
   if (d.see) dispatchEvent(new CustomEvent('ez-open', { detail: { id: d.see, el: b } }));
   if (d.pcat) { pcat = +d.pcat; keys() }
-  if (d.add && inCart(d.add) >= left(d.add)) nope(d.add); else if (d.add) { const l = S.cart.find(l => l.id === d.add && !l.lg && !l.al); l ? l.q++ : S.cart.push({ id: d.add, q: 1 }); ticket() }
-  if (d.q) { const [i, n] = d.q.split(',').map(Number); if (n > 0 && inCart(S.cart[i].id) >= left(S.cart[i].id)) nope(S.cart[i].id); else if ((S.cart[i].q += n) < 1) S.cart.splice(i, 1); if (!$('stk')) ticket() }
-  if (d.o) { const [i, k] = d.o.split(','); S.cart[i][k] = !S.cart[i][k]; ticket() }
+  if (d.add && K.short(S, [...S.cart, { id: d.add, q: 1 }])) nope(d.add); else if (d.add) { const l = S.cart.find(l => l.id === d.add && !l.lg && !l.al); l ? l.q++ : S.cart.push({ id: d.add, q: 1 }); ticket() }
+  if (d.q) { const [i, n] = d.q.split(',').map(Number); if (n > 0 && K.short(S, [...S.cart, { ...S.cart[i], q: 1 }])) nope(S.cart[i].id, S.cart[i]); else if ((S.cart[i].q += n) < 1) S.cart.splice(i, 1); if (!$('stk')) ticket() }
+  if (d.o) { const [i, k] = d.o.split(','); S.cart[i][k] = !S.cart[i][k]; if (S.cart[i][k] && K.short(S, S.cart)) { const l = { ...S.cart[i] }; S.cart[i][k] = false; nope(l.id, { ...l, q: 1 }) } else ticket() }
   if (d.clear) { S.cart = []; S.cash = ''; ticket() }
   if (d.pay) { S.pay = d.pay; ticket() }
   if (d.bill) { S.cash = String(d.bill === 'x' ? totals().tot : d.bill); ticket() }
@@ -145,23 +126,22 @@ document.addEventListener('click', e => {
   if (b.id === 'bell') { S.alerts = !S.alerts; alerts() }
   if (b.id === 'ph-i' || b.id === 'ph-a') how(b.id === 'ph-i');
   if (d.off) { S.off[d.off] = !S.off[d.off]; if (S.off[d.off]) S.cart = S.cart.filter(l => l.id !== d.off); edit() }
-  if (d.st) { const [id, n] = d.st.split(','); setStock(id, left(id) + +n); stock(); edit(); $('stock').querySelector(`[data-st="${d.st}"]`)?.focus({ preventScroll: true }) }
-  if (b.id === 'refill') { MENU.forEach(m => setStock(m.id, Math.max(S.full[m.id] || 0, left(m.id)))); stock(); edit() }
-  if (b.id === 'send') { const t = $('pt').value.trim(), m = $('pb').value.trim(); if (!t || !m) $('pmsg').textContent = 'Add a title and a message first.'; else { S.promos.unshift({ t, b: m }); S.pt = S.pb = $('pt').value = $('pb').value = ''; $('pmsg').textContent = S.alerts ? "Sent in the preview. It's on the customer's phone screen." : 'Saved, but this sample customer has alerts off. Turn them on in the customer view.'; owner() } }
-  if (b.id === 'reset') { S = fresh(); $('pt').value = S.pt; $('pb').value = S.pb; $('pmsg').textContent = 'Demo reset.'; owner(); edit(); stock() }
+  if (b.id === 'send') { const t = $('pt').value.trim(), m = $('pb').value.trim(); if (!t || !m) $('pmsg').textContent = 'Add a title and a message first.'; else { S.promos.unshift({ t, b: m }); S.pt = S.pb = $('pt').value = $('pb').value = ''; $('pmsg').textContent = S.alerts ? "Sent in the preview. It's on the customer's phone screen." : 'Saved, but this sample customer has alerts off. Turn them on in the customer view.'; hist() } }
+  if (b.id === 'reset') { S = fresh(); $('pt').value = S.pt; $('pb').value = S.pb; $('pmsg').textContent = ''; EZOWNER.draw() }
   save();
 });
 document.addEventListener('input', e => {
   const t = e.target; if (t.id === 'q') return cards(); if (t.id === 'ca') { S.cash = t.value; calc() } if (t.id === 'rc') { S.rcode = t.value; calc() } if (t.id === 'pt' || t.id === 'pb') S[t.id] = t.value;
-  if (t.dataset.price) { const n = parseFloat(t.value); if (n >= 0) S.price[t.dataset.price] = n; else delete S.price[t.dataset.price] } save();
+  if (t.dataset.price) { const n = K.num(t.value); if (n >= 0) S.price[t.dataset.price] = n; else delete S.price[t.dataset.price] } save();
 });
-document.addEventListener('change', e => { const k = e.target.dataset?.stock; if (k) { const n = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10); if (n >= 0) { S.full[k] = n; setStock(k, n) } stock(); edit() } if (e.target.id === 'ty') S.type = e.target.value; if (e.target.id === 'di') { S.disc = e.target.value; ticket() } save() });
+document.addEventListener('change', e => { if (e.target.id === 'ty') S.type = e.target.value; if (e.target.id === 'di') { S.disc = e.target.value; ticket() } save() });
 /* the final order: held until the line closes, see launch.js */
-document.addEventListener('ez-launch', e => { if (e.target.id !== 'charge' || !S.cart.length) return; const t = totals(); if (t.bad || S.pay === 'Cash' && (parseFloat(S.cash) || 0) < t.tot) return; charge(); kitchen(); save() });
+document.addEventListener('ez-launch', e => { if (e.target.id !== 'charge' || !S.cart.length) return; const t = totals(); if (t.bad || S.pay === 'Cash' && (K.num(S.cash) || 0) < t.tot) return; charge(); kitchen(); save() });
 $('cf').onsubmit = e => { e.preventDefault(); stamp($('code').value) };
 addEventListener('hashchange', route);
 /* another window of this browser saved something: take it over, so cashier and owner stay in step */
-addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { S = { ...fresh(), ...JSON.parse(e.newValue) } } catch { return } const v = document.body.dataset.v; if (v === 'owner') { owner(); stock(); edit() } if (v === 'cashier') { keys(); ticket(); kitchen() } if (v === 'home') { cards(); pass(); alerts() } });
-const start = d => { let o; try { o = JSON.parse(localStorage.getItem(KEY)) } catch { } S = { ...fresh(), ...(o || {}), ...(d?.v ? d : {}) }; $('pt').value = S.pt; $('pb').value = S.pb; chips('cats', cat, 'cat'); how(true); clock(); route(); setInterval(clock, 20000) };
+addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { S = { ...fresh(), ...JSON.parse(e.newValue) } } catch { return } const v = document.body.dataset.v; if (v === 'owner') window.EZOWNER?.draw(); if (v === 'cashier') { keys(); ticket(); kitchen() } if (v === 'home') { cards(); pass(); alerts() } });
+window.EZAPP = { get S() { return S }, save, MENU, by, CATS, SEED, SEEDN, peso, esc, img, price, left, gone, edit, hist };
+const start = d => { let o; try { o = JSON.parse(localStorage.getItem(KEY)) } catch { } S = { ...fresh(), ...(o || {}), ...(d?.v ? d : {}) }; S.orders.forEach(o => { o.day ||= K.day(); o.pay ||= 'Cash' }); { const f = K.fresh(); S.sup = { ...f.sup, ...S.sup }; S.rec = { ...f.rec, ...S.rec } } $('pt').value = S.pt; $('pb').value = S.pb; chips('cats', cat, 'cat'); how(true); clock(); route(); setInterval(clock, 20000) };
 window.EZMENU = MENU; window.EZprice = id => gone(id) ? 'Sold out' : peso(price(id)); const hot = window.claude?.hot; hot?.snapshot?.(() => S); hot?.ready ? hot.ready(start) : start(hot?.data);
 }
