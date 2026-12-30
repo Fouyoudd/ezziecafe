@@ -68,7 +68,7 @@ function words(c) {
   $('sip').style.setProperty('--f', c.toFixed(4));
 }
 function frame(now) {
-  const W = stage.clientWidth, H = stage.clientHeight, k = W / H < .9 ? 'p' : 'd'; if (ok && k !== set) load(k); const dt = Math.min(.05, (now - prev) / 1000); prev = now;
+  const W = stage.clientWidth, H = stage.clientHeight, k = W / H < .9 && EZWALKDATA.p ? 'p' : 'd'; if (ok && k !== set) load(k); const dt = Math.min(.05, (now - prev) / 1000); prev = now;
   const r = hero.getBoundingClientRect(), t = cl(((parseFloat(getComputedStyle(stage).top) || 0) - r.top) / (r.height - H) || 0);
   cur += (t - cur) * (still ? 1 : 1 - Math.exp(-dt * 6)); if (Math.abs(t - cur) < .0002) cur = t; api.at = cur; if (r.bottom < -40) return;
   if (!still) { clock += dt; const e = 1 - Math.exp(-dt * 3); sx += (mx + Math.sin(clock * .5) * .16 - sx) * e; sy += (my * .6 + Math.cos(clock * .37) * .08 - sy) * e }
