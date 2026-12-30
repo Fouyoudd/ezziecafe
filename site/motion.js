@@ -53,7 +53,7 @@ let chipX = null; addEventListener('ez-cards', () => { const a = $('cats').query
 
 /* ---------- glass-tube sliders: the liquid follows the hand and settles */
 const tubes = all('.tube').map(e => ({ e, i: e.querySelector('input'), v: 0, s: 0, w: '' })); const hour = +new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', hourCycle: 'h23' }); $('dn').value = hour >= 17 || hour < 6 ? 100 : 0;
-function tube(t, dt) { const g = t.i.value / 100, o = t.v; if (still) t.v = g; else { t.s += ((g - t.v) * 190 - t.s * 24) * dt; t.v += t.s * dt } if (Math.abs(g - t.v) < .0005 && Math.abs(t.s) < .002) { t.v = g; t.s = 0 } if (t.v === o && t.w) return; t.w = '1'; const v = cl(t.v); t.e.style.setProperty('--v', v.toFixed(4)); t.e.style.setProperty('--k', cl(t.s * 6, -14, 14).toFixed(2) + 'deg'); if (t.i.id === 'dn') $('eve').style.setProperty('--v', v.toFixed(4)) }
+function tube(t, dt) { const g = t.i.value / 100, o = t.v; if (still) t.v = g; else { t.s += ((g - t.v) * 190 - t.s * 24) * dt; t.v += t.s * dt } if (Math.abs(g - t.v) < .0005 && Math.abs(t.s) < .002) { t.v = g; t.s = 0 } if (t.v === o && t.w) return; t.w = '1'; const v = cl(t.v); t.e.style.setProperty('--v', v.toFixed(4)); t.e.style.setProperty('--k', cl(t.s * 6, -14, 14).toFixed(2) + 'deg'); if (t.i.id === 'ex') window.EZLIQ?.part?.(v); if (t.i.id === 'dn') $('eve').style.setProperty('--v', v.toFixed(4)) }
 
 let prev = 0; function loop(n) {
   requestAnimationFrame(loop); const dt = Math.min(.033, (n - prev) / 1000); prev = n; if (!home()) return; scroller(dt); if (!locked() && scrollY !== lastY) nav();

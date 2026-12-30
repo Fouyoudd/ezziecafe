@@ -1,0 +1,13 @@
+/* One clean press for everything you can tap: it dips, bounces back softly, and one thin ring with a few dots leaves its edge. */
+{
+const HIT = 'button:not(:disabled):not(.hold),a.btn,a.cup,#tabs a,#links a,#demo a', calm = matchMedia('(prefers-reduced-motion:reduce)'); let held = null, dip = null;
+const BOUNCE = CSS.supports('transition-timing-function', 'linear(0, 1)') ? 'linear(0,.32 8%,.86 18%,1.13 27%,1.17 32%,1.1 41%,.98 54%,.965 60%,1.01 76%,1.004 88%,1)' : 'cubic-bezier(.3,1.8,.5,1)';
+addEventListener('pointerdown', e => { const b = e.target.closest?.(HIT); if (!b || calm.matches) return; held = b; if (e.pointerType !== 'mouse') navigator.vibrate?.(10); const big = b.offsetWidth > 260; dip = b.animate({ scale: ['1', big ? '.965' : '.88'] }, { duration: 130, easing: 'cubic-bezier(.3,0,.3,1)', fill: 'forwards' }) }, true);
+function up() { const b = held, d = dip; held = dip = null; if (!b) return; d.cancel(); b.animate({ scale: [b.offsetWidth > 260 ? '.965' : '.88', '1'] }, { duration: 720, easing: BOUNCE }) } addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+function pop(b) {
+  if (calm.matches) return; const r = b.getBoundingClientRect(); if (!r.width) return; const s = document.createElement('span'), host = document.querySelector('dialog[open]') || document.body, rad = getComputedStyle(b).borderTopLeftRadius; s.className = 'pop'; s.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${rad}`; host.append(s);
+  const gx = 1 + 26 / r.width, gy = 1 + 26 / r.height, end = s.animate([{ transform: 'scale(1)', opacity: .95, borderWidth: '3px' }, { transform: `scale(${gx},${gy})`, opacity: 0, borderWidth: '1px' }], { duration: 560, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' });
+  const n = r.width > 260 ? 0 : 8; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .39, x = Math.cos(a), y = Math.sin(a), d = document.createElement('i'), k = 1 / Math.max(Math.abs(x) / (r.width / 2), Math.abs(y) / (r.height / 2)); d.style.cssText = `left:${r.width / 2 + x * k}px;top:${r.height / 2 + y * k}px`; s.after(d); d.className = 'popd'; d.style.left = r.left + r.width / 2 + x * Math.min(k, r.width / 2) + 'px'; d.style.top = r.top + r.height / 2 + y * k + 'px'; d.animate([{ transform: 'translate(-50%,-50%) scale(0)' }, { transform: `translate(-50%,-50%) translate(${x * 16}px,${y * 16}px) scale(1)`, offset: .4 }, { transform: `translate(-50%,-50%) translate(${x * 25}px,${y * 25}px) scale(0)` }], { duration: 580, easing: 'ease-out', fill: 'both' }).finished.then(() => d.remove()) } end.finished.then(() => s.remove());
+}
+document.addEventListener('click', e => { const b = e.target.closest(HIT); if (b) pop(b) }, true);
+}

@@ -70,7 +70,7 @@ function ticket() {
     `<div class="sum"><span>Subtotal</span><span>${peso(t.sub)}</span></div><div class="sum" id="offl"></div><div class="sum t"><span>Total</span><span id="tot"></span></div>
     <div class="two"><button class="chip" data-pay="Cash" aria-pressed="${S.pay === 'Cash'}">Cash</button><button class="chip" data-pay="GCash" aria-pressed="${S.pay === 'GCash'}">GCash</button></div>` +
     (S.pay === 'Cash' ? `<input id="ca" inputmode="decimal" placeholder="Cash received" aria-label="Cash received" value="${esc(S.cash)}"><div class="row" style="gap:6px;margin-top:8px"><button class="bill" data-bill="x">Exact</button>${[200, 500, 1000].map(b => `<button class="bill" data-bill="${b}">₱${b}</button>`).join('')}</div>` : '') +
-    `<div class="sum" id="chg" style="font-weight:700;font-size:20px;margin-top:8px"></div><button class="btn" id="charge">Complete order</button>`;
+    `<div class="sum" id="chg" style="font-weight:700;font-size:20px;margin-top:8px"></div><button class="btn hold" id="charge" data-holding="Keep holding" data-success="Order placed!">Hold to place order</button>`;
   calc();
 }
 function calc() {
@@ -138,7 +138,6 @@ document.addEventListener('click', e => {
   if (d.pay) { S.pay = d.pay; ticket() }
   if (d.bill) { S.cash = String(d.bill === 'x' ? totals().tot : d.bill); ticket() }
   if (b.id === 'go') $('tick').scrollIntoView({ block: 'end' });
-  if (b.id === 'charge') { charge(); kitchen() }
   if (d.done) { S.orders.find(o => o.n === +d.done).done = 1; kitchen() }
   if (b.id === 't-pos' || b.id === 't-kit') { S.kit = b.id === 't-kit' ? 1 : 0; kitchen() }
   if (b.id === 'next') $('dlg').close();
@@ -157,6 +156,8 @@ document.addEventListener('input', e => {
   if (t.dataset.price) { const n = parseFloat(t.value); if (n >= 0) S.price[t.dataset.price] = n; else delete S.price[t.dataset.price] } save();
 });
 document.addEventListener('change', e => { const k = e.target.dataset?.stock; if (k) { const n = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10); if (n >= 0) { S.full[k] = n; setStock(k, n) } stock(); edit() } if (e.target.id === 'ty') S.type = e.target.value; if (e.target.id === 'di') { S.disc = e.target.value; ticket() } save() });
+/* the final order: held until the line closes, see launch.js */
+document.addEventListener('ez-launch', e => { if (e.target.id !== 'charge' || !S.cart.length) return; const t = totals(); if (t.bad || S.pay === 'Cash' && (parseFloat(S.cash) || 0) < t.tot) return; charge(); kitchen(); save() });
 $('cf').onsubmit = e => { e.preventDefault(); stamp($('code').value) };
 addEventListener('hashchange', route);
 /* another window of this browser saved something: take it over, so cashier and owner stay in step */

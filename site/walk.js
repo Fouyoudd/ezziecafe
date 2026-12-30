@@ -62,17 +62,18 @@ cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ok = false })
 if (!ok) { cv.style.background = 'url(walk/d0.webp) center/cover'; stage.classList.add('ready') }
 if (matchMedia('(pointer:fine)').matches && !still) stage.addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5 });
 
+let low = 0; /* the stage starts under the preview bar: lift the first words by that much */
 function words(c) {
   skies[1].style.opacity = sm(c, .3, .75); skies[0].style.transform = skies[1].style.transform = `translate(${-sx * 10}px,0) scale(${1.03 + c * .25})`;
-  says.forEach((e, i) => { const a = i ? sm(c, SAY[i][0], SAY[i][0] + .07) : 1, b = sm(c, SAY[i][1] - .06, SAY[i][1]), o = a * (1 - b); e.style.opacity = o; e.style.visibility = o < .03 ? 'hidden' : 'visible'; e.style.transform = `translateY(${(1 - a) * 40 - b * 40}px)` });
+  says.forEach((e, i) => { const a = i ? sm(c, SAY[i][0], SAY[i][0] + .07) : 1, b = sm(c, SAY[i][1] - .06, SAY[i][1]) ; let o = a * (1 - b); if (i === 2) o *= cl(1 - api.dive * 3); e.style.opacity = o; e.style.visibility = o < .03 ? 'hidden' : 'visible'; e.style.transform = `translateY(${(1 - a) * 40 - b * 40 - (i ? 0 : low)}px)` }); $('sip').style.translate = innerWidth > 760 ? `0 ${-low}px` : '';
   $('sip').style.setProperty('--f', c.toFixed(4));
 }
 function frame(now) {
   const W = stage.clientWidth, H = stage.clientHeight, k = W / H < .9 && EZWALKDATA.p ? 'p' : 'd'; if (ok && k !== set) load(k); const dt = Math.min(.05, (now - prev) / 1000); prev = now;
-  const r = hero.getBoundingClientRect(), t = cl(((parseFloat(getComputedStyle(stage).top) || 0) - r.top) / (r.height - H) || 0);
+  const r = hero.getBoundingClientRect(), whole = cl(((parseFloat(getComputedStyle(stage).top) || 0) - r.top) / (r.height - H) || 0), t = still ? whole : cl(whole / .82), deep = still ? 0 : cl((whole - .84) / .13);
   cur += (t - cur) * (still ? 1 : 1 - Math.exp(-dt * 6)); if (Math.abs(t - cur) < .0002) cur = t; api.at = cur; if (r.bottom < -40) return;
   if (!still) { clock += dt; const e = 1 - Math.exp(-dt * 3); sx += (mx + Math.sin(clock * .5) * .16 - sx) * e; sy += (my * .6 + Math.cos(clock * .37) * .08 - sy) * e }
-  words(cur); if (!ok || !keys.length) return;
+  api.dive += (deep - api.dive) * (still ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(deep - api.dive) < .001) api.dive = deep; { const c = cam(set || 'd', 1), q = sub([.58, -.64, 1.11], c.p), z = dot(q, c.f), a = W / H, I = c.w / c.h, S = a > I ? [1.045, 1.045 * a / I] : [1.045 * I / a, 1.045]; api.spot = [.5 + dot(q, c.r) / z / c.w * S[0] / 2, .5 + (dot(q, c.u) / z / c.h * S[1] + .24 * (S[1] - 1.045)) / 2]; cv.style.transformOrigin = `${api.spot[0] * 100}% ${100 - api.spot[1] * 100}%`; cv.style.transform = api.dive ? `scale(${1 + api.dive ** 2 * 1.5})` : ''; $('air').style.opacity = 1 - api.dive } low = Math.max(0, r.top); words(cur); if (!ok || !keys.length) return;
   const live = keys.filter(e => !e.bad); let i = 0; while (i < live.length - 2 && live[i + 1].t <= cur) i++;
   live.forEach((e, j) => { if (j < i - 2 || j > i + 3) drop(e) }); const want = [live[i], live[i + 1], live[i + 2], live[i - 1]].filter(Boolean); const w0 = want.find(e => e.dep && !e.tex && !e.busy); if (w0 && !want.some(e => e.busy)) unpack(w0);
   let A = i, B = i + 1; while (A >= 0 && !live[A].tex) A--; if (!live[B]?.tex) B = -1; if (A < 0) { if (B < 0) return; A = B; B = -1 }
@@ -83,5 +84,5 @@ function frame(now) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.useProgram(quad); [fb[0].c, fb[0].k, fb[1].c, fb[1].k].forEach((t, n) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t) }); gl.uniform1i(V.a, 0); gl.uniform1i(V.ak, 1); gl.uniform1i(V.b, 2); gl.uniform1i(V.bk, 3); gl.uniform1f(V.t, m); gl.drawArrays(gl.TRIANGLES, 0, 3);
   if (!shown) { shown = 1; stage.classList.add('ready') }
 }
-const api = frame; api.at = 0; return api;
+const api = frame; api.at = 0; api.dive = 0; api.spot = [.5, .5]; return api;
 })();
