@@ -22,3 +22,7 @@ Run `migrate-4.sql` once. A customer's request waits in `asks` until the cashier
 ## What gets erased
 
 `tidy()` runs at most once an hour: contact details after a day, names after 30 days. The privacy note in `index.html` promises these times, so change both together. D1 keeps its own restore copies for 7 days (free plan) or 30 days (paid).
+
+## Alerts on a locked phone
+
+Run `migrate-5.sql` once. iPhones only allow web alerts from the Home Screen, and that app has its own memory. So Safari and the Home Screen app share a random phone id (`dev`, passed as `/?d=`), and `phones` keeps one push address per id. Any order opened in Safari then also alerts the Home Screen app. The manifest has no `start_url` on purpose: the icon must open the address with the id.

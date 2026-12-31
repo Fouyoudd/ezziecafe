@@ -180,7 +180,7 @@ document.addEventListener('click', e => { if (e.target.closest('#myclock')) act(
 N.ready.then(async () => {
   if (document.readyState === 'loading') await new Promise(r => addEventListener('DOMContentLoaded', r, { once: true }));
   if (!N.live) { route(); return EZORDER.start() } document.documentElement.classList.add('live'); let a = false; try { a = JSON.parse(localStorage.getItem('ezzie-live'))?.alerts } catch { } S = fresh(); Object.assign(S, { alerts: !!a, orders: [], stamps: 0, codes: {}, demo: false }); $('pt').value = $('pb').value = ''; if (N.user) try { take(await N.sync()) } catch { }
-  try { Object.assign(S, await N.stamps()) } catch { } await pull(true); route(); if (N.user) shift(); const c = new URLSearchParams(location.search).get('s'); if (c) { history.replaceState(null, '', '/#order'); route(); if (K.OFFER) stamp(c); EZORDER.open(c) } else EZORDER.start();
+  try { Object.assign(S, await N.stamps()) } catch { } await pull(true); route(); if (N.user) shift(); const qs = new URLSearchParams(location.search), c = qs.get('s'), dv = qs.get('d'); if (/^[0-9a-f]{32}$/.test(dv || '')) { if (EZORDER.app) N.dev(dv); history.replaceState(null, '', '/' + location.hash) } if (c) { history.replaceState(null, '', '/#order'); route(); if (K.OFFER) stamp(c); EZORDER.open(c) } else EZORDER.start();
   let n = 0; setInterval(() => { n++; if (N.user && document.body.dataset.v !== 'home' || n % 15 === 0) pull() }, 4000); document.addEventListener('visibilitychange', () => pull()); addEventListener('ez-view', () => { pull(); if (N.user) shift() });
 });
 setInterval(() => { if (document.body.dataset.v === 'cashier' && S.kit && !document.hidden) kitchen() }, 30000);
