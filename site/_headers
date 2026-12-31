@@ -8,3 +8,5 @@
   Cache-Control: public, max-age=604800
 /walk/*
   Cache-Control: public, max-age=604800
+/hd/*
+  Cache-Control: public, max-age=604800

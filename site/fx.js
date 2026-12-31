@@ -8,7 +8,7 @@ const OWN = { latte: ['ice'], icedcoffee: ['ice'], matcha: ['ice', 'berry'], ore
 const LIQ = { latte: '#8a4b1f', icedcoffee: '#5b2c12', matcha: '#5f8a2c', oreo: '#5a3a2a', avocado: '#6c8c22', soda: '#e23b46' };
 const sheet = new Image(); sheet.src = 'img/bits.webp'; const bit = n => one(EZBITS[n]);
 function put(g, r, x, y, s, a) { if (!sheet.complete || !sheet.naturalWidth) return; g.save(); g.translate(x, y); g.rotate(a); g.drawImage(sheet, ...r, -r[2] * s / 2, -r[3] * s / 2, r[2] * s, r[3] * s); g.restore() }
-function fit(cv, cap = 1.5) { const r = Math.min(devicePixelRatio || 1, cap), w = cv.clientWidth, h = cv.clientHeight, W = Math.round(w * r), H = Math.round(h * r); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H } const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h] }
+function fit(cv, cap = 2) { const r = Math.min(devicePixelRatio || 1, cap), w = cv.clientWidth, h = cv.clientHeight, W = Math.round(w * r), H = Math.round(h * r); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H } const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h] }
 
 /* ---------- bursts: droplets and ingredients thrown from any point on the screen */
 const over = document.createElement('canvas'); over.id = 'fx'; over.setAttribute('aria-hidden', 'true'); document.body.append(over); let ps = [], running = false, bt = 0;
@@ -129,7 +129,7 @@ new MutationObserver(() => { if (still) return; all('#pushes .push').forEach((p,
 /* ---------- air over the walk-in: leaves by day, fireflies in the evening. They stream past as you walk */
 const air = $('air'), motes = still ? [] : Array.from({ length: small ? 26 : 54 }, () => ({ x: R(-1, 1), y: R(-1, 1), z: R(.12, 1), p: R(0, 6), a: R(0, 6), w: R(-1.6, 1.6), leaf: Math.random() < .5, c: one(['#6f9a3c', '#9ab04a', '#c79a3e', '#4d7f36']) })); let lastAt = 0;
 function breeze(dt, n) {
-  const c = EZWALK.at, d = c - lastAt; lastAt = c; const [g, w, h] = fit(air, 1.25), M = Math.max(w, h) * .5, day = cl(1.25 - c * 2), eve = cl(c * 2.2 - .7), s = n / 1000;
+  const c = EZWALK.at, d = c - lastAt; lastAt = c; const [g, w, h] = fit(air, 1.7), M = Math.max(w, h) * .5, day = cl(1.25 - c * 2), eve = cl(c * 2.2 - .7), s = n / 1000;
   for (const m of motes) { m.z -= d * 2.6; m.x += dt * (m.leaf ? .05 : .012) * Math.sin(s * .7 + m.p); m.y += dt * (m.leaf ? .11 : -.02); if (m.z < .08) { m.z += .92; m.x = R(-1, 1); m.y = R(-1, 1) } if (m.z > 1) m.z -= .92; if (m.y > 1.1) m.y = -1.1; if (m.y < -1.1) m.y = 1.1; const k = .55 / m.z, x = w / 2 + m.x * M * k * 1.3, y = h / 2 + m.y * M * k; if (x < -60 || x > w + 60 || y < -60 || y > h + 60) continue;
     if (m.leaf) { if (day <= 0) continue; m.a += m.w * dt; const q = 5.5 * k; g.globalAlpha = day * cl(m.z * 5) * .95; g.save(); g.translate(x, y); g.rotate(m.a); g.scale(1, .35 + .65 * Math.abs(Math.cos(s * 1.6 + m.p))); g.fillStyle = m.c; g.beginPath(); g.moveTo(-q * 1.5, 0); g.quadraticCurveTo(0, -q, q * 1.5, 0); g.quadraticCurveTo(0, q, -q * 1.5, 0); g.fill(); g.restore() } else if (eve > 0) { const q = (4 + 8 * k) * (.75 + .25 * Math.sin(s * 3 + m.p)), r = g.createRadialGradient(x, y, 0, x, y, q); r.addColorStop(0, '#fff3c4'); r.addColorStop(.25, '#ffc65cb8'); r.addColorStop(1, '#ffa02a00'); g.globalAlpha = eve * (.55 + .45 * Math.sin(s * 1.3 + m.p * 3)); g.fillStyle = r; g.fillRect(x - q, y - q, q * 2, q * 2) } }
   g.globalAlpha = 1;
