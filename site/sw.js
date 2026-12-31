@@ -3,7 +3,7 @@ self.addEventListener('install', () => self.skipWaiting()); self.addEventListene
 const ask = async (p, b) => (await fetch('/api/' + p, { method: 'POST', headers: { 'content-type': 'application/json', 'x-ezzie': '1' }, body: JSON.stringify(b) })).json();
 self.addEventListener('push', e => e.waitUntil((async () => {
   let t = 'Your order is ready', b = 'Please pick it up at the counter.'; try {
-    const c = await caches.open('ezzie-order'), get = async k => { const r = await c.match(k); return r ? r.text() : '' }, dev = await get('/dev'), code = (dev && (await ask('mine', { dev })).code) || await get('/order-code'), o = await ask('track', { code, dev });
+    const c = await caches.open('ezzie-order'), get = async k => { const r = await c.match(k); return r ? r.text() : '' }, code = await get('/order-code'), o = await ask('track', { code });
     if (o.ask) { t = o.st === 2 ? 'Sorry, we cannot deliver this order' : 'Your order was sent'; b = o.why || 'Open to see it.' }
     else if (o.type === 'Delivery') { t = !o.done ? 'The café accepted your order' : o.out ? `Order ${o.n} is on the way` : `Order ${o.n} is packed`; b = !o.done ? `Order ${o.n} is being made now.` : o.out ? 'Please prepare your payment. The rider is coming.' : 'It leaves with the rider soon.' }
     else if (o.n) t = `Order ${o.n} is ready` } catch { }

@@ -23,7 +23,7 @@ const up = (e, d, ms = 620) => { e.style.transformOrigin = '50% 100%'; A(e, [{ t
 let camera = 0, t0 = 0; const LONG = 1500;
 /* browsers draw tilted 3D layers at low sharpness. So once everything has landed the layers go flat (they already line up), and depth is only a small sideways shift */
 const flatten = () => { flat = true; scene.style.perspective = 'none'; pop.style.transform = 'none'; pop.style.transformStyle = 'flat'; pop.style.willChange = 'auto'; last = ''; };
-function open() {
+function unfold() {
   stage.classList.add('ready'); if (!fresh) return flatten(); t0 = performance.now(); camera = 1;
   A(imgs.back, [{ transform: 'translateY(38%) scale(1.12)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], 620, 0); up(imgs.walls, 130);
   A(imgs.roof, [{ transform: 'translateY(-150%) rotate(-5deg)', opacity: 0 }, { opacity: 1, offset: .15 }, { transform: 'translateY(7%) rotate(.8deg)', offset: .6 }, { transform: 'translateY(-3%)', offset: .8 }, { transform: 'none', opacity: 1 }], 620, 400, 'cubic-bezier(.4,0,.4,1)');
@@ -32,7 +32,7 @@ function open() {
   setTimeout(() => { const b = stage.getBoundingClientRect(), r = { left: b.left + cup.offsetLeft, top: b.top + cup.offsetTop, width: cup.offsetWidth, height: cup.offsetHeight }; window.EZFX?.burst(r.left + r.width * .5, r.top + r.height * .34, { drops: 16, bits: 0, colors: ['#7a3d16', '#c98a4e', '#fbf1dc'], round: true, force: .8, w: r.width * .3 }) }, 1200);
   A($('cuptip'), [{ transform: 'translateY(16px) scale(.5)', opacity: 0 }, { transform: 'translateY(-4px) scale(1.06)', opacity: 1, offset: .6 }, { transform: 'none', opacity: 1 }], 480, 1560, 'ease-out');
 }
-stage.classList.toggle('wait', fresh); Promise.race([Promise.all(Object.values(imgs).map(i => i.decode ? i.decode().catch(() => { }) : 0)), new Promise(r => setTimeout(r, 2500))]).then(() => { stage.classList.remove('wait'); open() });
+stage.classList.toggle('wait', fresh); Promise.race([Promise.all(Object.values(imgs).map(i => i.decode ? i.decode().catch(() => { }) : 0)), new Promise(r => setTimeout(r, 2500))]).then(() => { stage.classList.remove('wait'); unfold() });
 
 /* ---------- the view: swings in, then follows the pointer a little; the picture lags behind the scroll */
 let mx = 0, my = 0, x = 0, y = 0, prev = 0; if (matchMedia('(hover:hover)').matches) stage.addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5 });

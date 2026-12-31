@@ -86,7 +86,7 @@ chickteri chicken170 rice90 cabbage60 teriyaki45 oil10 box1 napkin1
 beef beef150 rice90 garlic12 mushroom40 oil10 box1 napkin1`.split('\n').forEach(l => { const [id, ...r] = l.split(' '); RECIPE[id] = Object.fromEntries(r.map(x => { const [, k, n] = /^([a-z]+)([\d.]+)$/.exec(x); return [k, +n] })) });
 const num = t => { const n = parseFloat(String(t).replace(/[,\s₱]/g, '')); return Number.isFinite(n) ? n : NaN }; /* 1,000 is one thousand */
 const day = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
-const fresh = () => ({ demo: true, sup: Object.fromEntries(Object.values(SUPPLY).map(s => [s.id, { have: s.have, low: s.low, cost: s.cost, full: Math.max(s.have, s.low * 3) }])), rec: JSON.parse(JSON.stringify(RECIPE)), log: [], spend: [], team: [], shifts: [], drawer: {}, done: {}, links: { ...LINKS }, dlv: { ...DLV }, asks: [], vat: false });
+const fresh = () => ({ demo: true, sup: Object.fromEntries(Object.values(SUPPLY).map(s => [s.id, { have: s.have, low: s.low, cost: s.cost, full: Math.max(s.have, s.low * 3) }])), rec: JSON.parse(JSON.stringify(RECIPE)), log: [], spend: [], team: [], shifts: [], drawer: {}, done: {}, links: { ...LINKS }, dlv: { ...DLV }, asks: [], vat: false, sms: true });
 /* one cart line: a large drink uses 30% more, almond milk replaces fresh milk */
 const need = (S, l) => { const o = {}; for (const [k, n] of Object.entries(S.rec[l.id] || {})) { const pc = SUPPLY[k]?.unit === 'pcs', a = l.lg && !pc ? n * 1.3 : n, kk = l.al && k === 'milk' ? 'almond' : k; o[kk] = (o[kk] || 0) + a } return o };
 const total = (S, lines) => { const o = {}; for (const l of lines) for (const [k, n] of Object.entries(need(S, l))) o[k] = Math.round(((o[k] || 0) + n * l.q) * 100) / 100; return o };
