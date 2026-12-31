@@ -86,7 +86,7 @@ chickteri chicken170 rice90 cabbage60 teriyaki45 oil10 box1 napkin1
 beef beef150 rice90 garlic12 mushroom40 oil10 box1 napkin1`.split('\n').forEach(l => { const [id, ...r] = l.split(' '); RECIPE[id] = Object.fromEntries(r.map(x => { const [, k, n] = /^([a-z]+)([\d.]+)$/.exec(x); return [k, +n] })) });
 const num = t => { const n = parseFloat(String(t).replace(/[,\s₱]/g, '')); return Number.isFinite(n) ? n : NaN }; /* 1,000 is one thousand */
 const day = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
-const fresh = () => ({ demo: true, sup: Object.fromEntries(Object.values(SUPPLY).map(s => [s.id, { have: s.have, low: s.low, cost: s.cost, full: Math.max(s.have, s.low * 3) }])), rec: JSON.parse(JSON.stringify(RECIPE)), log: [], spend: [], team: [], shifts: [], drawer: {}, done: {}, links: { ...LINKS }, dlv: { ...DLV }, asks: [] });
+const fresh = () => ({ demo: true, sup: Object.fromEntries(Object.values(SUPPLY).map(s => [s.id, { have: s.have, low: s.low, cost: s.cost, full: Math.max(s.have, s.low * 3) }])), rec: JSON.parse(JSON.stringify(RECIPE)), log: [], spend: [], team: [], shifts: [], drawer: {}, done: {}, links: { ...LINKS }, dlv: { ...DLV }, asks: [], vat: false });
 /* one cart line: a large drink uses 30% more, almond milk replaces fresh milk */
 const need = (S, l) => { const o = {}; for (const [k, n] of Object.entries(S.rec[l.id] || {})) { const pc = SUPPLY[k]?.unit === 'pcs', a = l.lg && !pc ? n * 1.3 : n, kk = l.al && k === 'milk' ? 'almond' : k; o[kk] = (o[kk] || 0) + a } return o };
 const total = (S, lines) => { const o = {}; for (const l of lines) for (const [k, n] of Object.entries(need(S, l))) o[k] = Math.round(((o[k] || 0) + n * l.q) * 100) / 100; return o };
@@ -95,5 +95,7 @@ const can = (S, id) => { let n = Infinity, by = ''; for (const [k, a] of Object.
 const cost = (S, lines) => Object.entries(total(S, lines)).reduce((s, [k, n]) => s + n * (S.sup[k]?.cost || 0), 0);
 const take = (S, used, sign = -1) => { for (const [k, n] of Object.entries(used)) if (S.sup[k]) S.sup[k].have = Math.max(0, Math.round((S.sup[k].have + sign * n) * 100) / 100) };
 const amount = (n, u) => { const f = v => v.toLocaleString('en-PH', { maximumFractionDigits: 2 }); return u === 'g' && n >= 1000 ? f(n / 1000) + ' kg' : u === 'ml' && n >= 1000 ? f(n / 1000) + ' L' : f(n) + ' ' + u };
-return { OFFER, LINKS, DLV, GROUPS, SUPPLY, RECIPE, num, day, fresh, need, total, short, can, cost, take, amount };
+/* Senior and PWD: 20% off their own food. With VAT in the prices, the 12% comes out first */
+const cut20 = S => S.vat ? 1 - .8 / 1.12 : .2;
+return { OFFER, cut20, LINKS, DLV, GROUPS, SUPPLY, RECIPE, num, day, fresh, need, total, short, can, cost, take, amount };
 })();

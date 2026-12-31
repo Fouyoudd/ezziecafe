@@ -57,16 +57,17 @@ function clock() {
 const lineP = l => price(l.id) + (l.lg ? 20 : 0) + (l.al ? 25 : 0);
 function totals() {
   const sub = S.cart.reduce((a, l) => a + lineP(l) * l.q, 0), dr = S.cart.filter(l => by[l.id].cat === 0).map(lineP);
-  const typed = S.rcode.trim().toUpperCase(), ok = N.live ? /^FREE-[A-Z0-9]{6}$/.test(typed) : S.reward && typed === S.reward, off = S.disc === 'sc' ? sub * .2 : S.disc === 'rw' && ok && dr.length ? Math.max(...dr) : 0;
-  return { sub, off, tot: sub - off, bad: S.disc === 'rw' && !off, why: !ok ? "Enter the customer's reward code" : 'Add a drink to use the reward' };
+  const typed = S.rcode.trim().toUpperCase(), ok = N.live ? /^FREE-[A-Z0-9]{6}$/.test(typed) : S.reward && typed === S.reward, cents = n => Math.round(n * 100) / 100, n = +S.ppl, m = +S.snr, share = Number.isInteger(n) && Number.isInteger(m) && m > 0 && n >= m && n < 100, off = S.disc === 'sc' ? cents(S.cart.reduce((a, l) => a + lineP(l) * (l.sc || 0), 0) * K.cut20(S)) : S.disc === 'ss' ? share ? cents(sub * m / n * K.cut20(S)) : 0 : S.disc === 'rw' && ok && dr.length ? Math.max(...dr) : 0;
+  return { sub, off, tot: cents(sub - off), bad: !!S.disc && !off, why: S.disc === 'sc' ? 'Tap what the senior or PWD ordered' : S.disc === 'ss' ? 'Type how many people share it' : !ok ? "Enter the customer's reward code" : 'Add a drink to use the reward' };
 }
 function keys() { chips('pcats', pcat, 'pcat'); $('keys').innerHTML = MENU.filter(m => pcat < 0 || m.cat === pcat).map(m => `<button class="key" data-add="${m.id}" ${gone(m.id) ? 'disabled' : ''}>${img(m.id)}${m.name}<small>${gone(m.id) ? 'Sold out' : peso(price(m.id))}</small>${!gone(m.id) && left(m.id) <= LOW ? `<small class="lowk">${left(m.id)} left</small>` : ''}</button>`).join('') }
 function ticket() {
   const t = totals(), opt = (v, l, c) => `<option value="${v}" ${c === v ? 'selected' : ''}>${l}</option>`;
   $('tick').innerHTML = `<div class="sum"><h3>Order ${S.n}</h3>${S.cart.length ? '<button class="chip" data-clear="1">Clear</button>' : ''}</div>` +
-    (S.cart.length ? S.cart.map((l, i) => `<div class="ln"><b>${by[l.id].name}</b><div class="row"><button class="qt" data-q="${i},-1" aria-label="One less ${by[l.id].name}">−</button><b style="width:30px;text-align:center">${l.q}</b><button class="qt" data-q="${i},1" aria-label="One more ${by[l.id].name}">+</button></div><b>${peso(lineP(l) * l.q)}</b>${by[l.id].cat === 0 ? `<div class="row o"><button class="chip" data-o="${i},lg" aria-pressed="${!!l.lg}">Large +₱20</button><button class="chip" data-o="${i},al" aria-pressed="${!!l.al}">Almond milk +₱25</button></div>` : ''}</div>`).join('') : '<p style="padding:26px 0">Tap an item to start the order.</p>') +
-    `<div class="two"><select id="ty" aria-label="Order type">${['Dine-in', 'Takeout', 'Delivery'].map(x => opt(x, x, S.type)).join('')}</select><select id="di" aria-label="Discount">${opt('', 'No discount', S.disc)}${opt('sc', 'Senior or PWD 20%', S.disc)}${K.OFFER ? opt('rw', 'Free drink reward', S.disc) : ''}</select></div>` +
+    (S.cart.length ? S.cart.map((l, i) => `<div class="ln"><b>${by[l.id].name}</b><div class="row"><button class="qt" data-q="${i},-1" aria-label="One less ${by[l.id].name}">−</button><b style="width:30px;text-align:center">${l.q}</b><button class="qt" data-q="${i},1" aria-label="One more ${by[l.id].name}">+</button></div><b>${peso(lineP(l) * l.q)}</b>${by[l.id].cat === 0 ? `<div class="row o"><button class="chip" data-o="${i},lg" aria-pressed="${!!l.lg}">Large +₱20</button><button class="chip" data-o="${i},al" aria-pressed="${!!l.al}">Almond milk +₱25</button></div>` : ''}${S.disc === 'sc' ? `<div class="row o"><button class="chip" data-sc="${i}" aria-pressed="${!!l.sc}">${l.q === 1 ? l.sc ? 'Senior or PWD ordered this' : 'Did the senior or PWD order this?' : `Senior or PWD: ${l.sc || 0} of ${l.q}`}</button></div>` : ''}</div>`).join('') : '<p style="padding:26px 0">Tap an item to start the order.</p>') +
+    `<div class="two"><select id="ty" aria-label="Order type">${['Dine-in', 'Takeout', 'Delivery'].map(x => opt(x, x, S.type)).join('')}</select><select id="di" aria-label="Discount">${opt('', 'No discount', S.disc)}${opt('sc', 'Senior/PWD', S.disc)}${opt('ss', 'Shared with senior/PWD', S.disc)}${K.OFFER ? opt('rw', 'Free drink reward', S.disc) : ''}</select></div>` +
     (S.disc === 'rw' ? `<input id="rc" placeholder="Reward code" aria-label="Reward code" value="${esc(S.rcode)}">` : '') +
+    (S.disc === 'ss' ? `<div class="two"><label class="tl">People eating<input id="pp" inputmode="numeric" value="${esc(S.ppl || '')}"></label><label class="tl">Seniors or PWDs<input id="sp" inputmode="numeric" value="${esc(S.snr || '')}"></label></div>` : '') + (S.disc === 'sc' || S.disc === 'ss' ? '<p class="note tid">Check the ID, and write it in your discount logbook.</p>' : '') +
     `<div class="sum"><span>Subtotal</span><span>${peso(t.sub)}</span></div><div class="sum" id="offl"></div><div class="sum t"><span>Total</span><span id="tot"></span></div>
     <div class="two"><button class="chip" data-pay="Cash" aria-pressed="${S.pay === 'Cash'}">Cash</button><button class="chip" data-pay="GCash" aria-pressed="${S.pay === 'GCash'}">GCash</button></div>` +
     (S.pay === 'Cash' ? `<input id="ca" inputmode="decimal" placeholder="Cash received" aria-label="Cash received" value="${esc(S.cash)}"><div class="row" style="gap:6px;margin-top:8px"><button class="bill" data-bill="x">Exact</button>${[200, 500, 1000].map(b => `<button class="bill" data-bill="${b}">₱${b}</button>`).join('')}</div>` : '') +
@@ -87,12 +88,13 @@ function showQR(code) {
 }
 function again(o) { $('dt').textContent = `Order ${o.n}`; $('dp').textContent = `${peso(o.tot)}, ${o.pay}. The customer can scan this to follow the order.`; showQR(o.code) }
 function receipt(n, code, change) {
-  $('dt').textContent = S.pay === 'Cash' ? 'Change: ' + peso(change) : 'Paid with GCash'; $('dp').textContent = `Order ${n} is in the kitchen. Ask the customer to scan this, so their phone tells them when it is ready.`; Object.assign(S, { cart: [], disc: '', rcode: '', cash: '', pay: 'Cash', type: 'Dine-in' }); uid = ''; save(); ticket(); keys(); kitchen(); showQR(code);
+  $('dt').textContent = S.pay === 'Cash' ? 'Change: ' + peso(change) : 'Paid with GCash'; $('dp').textContent = `Order ${n} is in the kitchen. Ask the customer to scan this, so their phone tells them when it is ready.`; Object.assign(S, { cart: [], disc: '', rcode: '', ppl: '', snr: '', cash: '', pay: 'Cash', type: 'Dine-in' }); uid = ''; save(); ticket(); keys(); kitchen(); showQR(code);
 }
 let uid = ''; /* one id per order, so a retry after a bad connection never makes two */
 async function charge() {
+  if (S.disc !== 'sc') S.cart.forEach(l => delete l.sc);
   const t = totals(), c = K.num(S.cash) || 0;
-  if (N.live) { uid ||= rnd(24); const r = await N.order({ uid, items: S.cart.map(l => ({ id: l.id, q: l.q, lg: !!l.lg, al: !!l.al })), type: S.type, disc: S.disc, reward: S.rcode, pay: S.pay, cash: c }); return () => { take(r.state); receipt(r.n, r.code, r.change) } }
+  if (N.live) { uid ||= rnd(24); const r = await N.order({ uid, items: S.cart.map(l => ({ id: l.id, q: l.q, lg: !!l.lg, al: !!l.al, sc: l.sc || 0 })), type: S.type, disc: S.disc, ppl: +S.ppl, snr: +S.snr, reward: S.rcode, pay: S.pay, cash: c }); return () => { take(r.state); receipt(r.n, r.code, r.change) } }
   const code = 'EZ-' + rnd(5), n = S.n; S.orders.push({ n, code, t: Date.now(), cash: S.pay === 'Cash' ? c : null, h: new Date().getHours(), at: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), type: S.type, items: S.cart, tot: t.tot, off: t.off, pay: S.pay, day: K.day(), cost: Math.round(K.cost(S, S.cart) * 100) / 100, used: K.total(S, S.cart), done: 0 }); K.take(S, K.total(S, S.cart));
   if (S.disc === 'rw') { S.reward = ''; S.stamps = 0 } S.codes[code] = 0; S.n++; save(); return () => receipt(n, code, c - t.tot);
 }
@@ -122,9 +124,10 @@ document.addEventListener('click', e => {
   if (d.see) dispatchEvent(new CustomEvent('ez-open', { detail: { id: d.see, el: b } }));
   if (d.pcat) { pcat = +d.pcat; keys() }
   if (d.add && K.short(S, [...S.cart, { id: d.add, q: 1 }])) nope(d.add); else if (d.add) { const l = S.cart.find(l => l.id === d.add && !l.lg && !l.al); l ? l.q++ : S.cart.push({ id: d.add, q: 1 }); ticket() }
-  if (d.q) { const [i, n] = d.q.split(',').map(Number); if (n > 0 && K.short(S, [...S.cart, { ...S.cart[i], q: 1 }])) nope(S.cart[i].id, S.cart[i]); else if ((S.cart[i].q += n) < 1) S.cart.splice(i, 1); if (!$('stk')) ticket() }
+  if (d.q) { const [i, n] = d.q.split(',').map(Number); if (n > 0 && K.short(S, [...S.cart, { ...S.cart[i], q: 1 }])) nope(S.cart[i].id, S.cart[i]); else if ((S.cart[i].q += n) < 1) S.cart.splice(i, 1); else if (S.cart[i].sc > S.cart[i].q) S.cart[i].sc = S.cart[i].q; if (!$('stk')) ticket() }
+  if (d.sc) { const l = S.cart[+d.sc]; l.sc = ((l.sc || 0) + 1) % (l.q + 1); ticket() }
   if (d.o) { const [i, k] = d.o.split(','); S.cart[i][k] = !S.cart[i][k]; if (S.cart[i][k] && K.short(S, S.cart)) { const l = { ...S.cart[i] }; S.cart[i][k] = false; nope(l.id, { ...l, q: 1 }) } else ticket() }
-  if (d.clear) { S.cart = []; S.cash = ''; ticket() }
+  if (d.clear) { S.cart = []; S.cash = ''; S.disc = ''; S.ppl = S.snr = ''; ticket() }
   if (d.pay) { S.pay = d.pay; ticket() }
   if (d.bill) { S.cash = String(d.bill === 'x' ? totals().tot : d.bill); ticket() }
   if (b.id === 'go') $('tick').scrollIntoView({ block: 'end' });
@@ -143,7 +146,7 @@ document.addEventListener('click', e => {
   save();
 });
 document.addEventListener('input', e => {
-  const t = e.target; if (t.id === 'q') return cards(); if (t.id === 'ca') { S.cash = t.value; calc() } if (t.id === 'rc') { S.rcode = t.value; calc() } if (t.id === 'pt' || t.id === 'pb') S[t.id] = t.value;
+  const t = e.target; if (t.id === 'q') return cards(); if (t.id === 'ca') { S.cash = t.value; calc() } if (t.id === 'rc') { S.rcode = t.value; calc() } if (t.id === 'pp') { S.ppl = t.value.trim(); calc() } if (t.id === 'sp') { S.snr = t.value.trim(); calc() } if (t.id === 'pt' || t.id === 'pb') S[t.id] = t.value;
   save();
 });
 /* a price far from the old one is often a slip (8 for 85), so it asks first */
@@ -163,7 +166,7 @@ addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try
 /* ---------- one way to change shared things: on the server when there is one, in this browser when it is a demo */
 function toast(m) { let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'alert') } (document.querySelector('dialog[open]') || document.body).append(t); t.textContent = m; t.getAnimations().forEach(a => a.cancel()); t.animate([{ transform: 'translate(-50%,60px)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1, offset: .08 }, { transform: 'translate(-50%,0)', opacity: 1, offset: .92 }, { transform: 'translate(-50%,30px)', opacity: 0 }], { duration: 4200, easing: 'ease-out', fill: 'both' }) }
 async function act(op, args, local) { if (!N.live) { local(); save(); return true } try { take(await N.do(op, args)); return true } catch (e) { toast(e.message); return false } }
-function take(s) { if (!s || s.same) return false; if (s.all) S.orders = []; for (const k of ['price', 'off', 'rec', 'sup', 'promos', 'demo', 'log', 'spend', 'team', 'shifts', 'drawer', 'done', 'onShift', 'links', 'dlv', 'asks']) if (s[k] !== undefined) S[k] = s[k]; S.n = s.next; const m = new Map(S.orders.map(o => [o.n, o])); for (const o of s.orders) m.set(o.n, o); S.orders = [...m.values()].sort((a, b) => a.n - b.n); return true }
+function take(s) { if (!s || s.same) return false; if (s.all) S.orders = []; for (const k of ['price', 'off', 'rec', 'sup', 'promos', 'demo', 'log', 'spend', 'team', 'shifts', 'drawer', 'done', 'onShift', 'links', 'dlv', 'asks', 'vat']) if (s[k] !== undefined) S[k] = s[k]; S.n = s.next; const m = new Map(S.orders.map(o => [o.n, o])); for (const o of s.orders) m.set(o.n, o); S.orders = [...m.values()].sort((a, b) => a.n - b.n); return true }
 const forget = () => { const a = S.alerts, st = [S.stamps, S.reward], sold = S.sold, p = S.price, pr = S.promos, dl = S.dlv, sa = S.sample; S = fresh(); Object.assign(S, { dlv: dl, sample: sa, alerts: a, stamps: st[0], reward: st[1], sold, price: p, promos: pr, orders: [], demo: false }) };
 /* a box on the owner page with something typed in it that is not saved yet */
 const busyField = () => document.body.dataset.v === 'owner' && [...document.querySelectorAll('#obox input:not([type=checkbox]):not([type=search])')].some(i => i.value !== i.defaultValue);

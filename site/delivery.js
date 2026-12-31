@@ -72,5 +72,7 @@ const mount = () => MAP.mount($('dmap')).catch(() => { $('dmap').classList.add('
 new IntersectionObserver((l, o) => { if (l.at(-1).isIntersecting) { o.disconnect(); near = true; mount() } }, { rootMargin: '900px' }).observe($('dmap'));
 new IntersectionObserver(l => { here = l.at(-1).isIntersecting; bar() }, { rootMargin: '-30% 0px -20% 0px' }).observe($('dwrap'));
 addEventListener('ez-view', () => { bar(); if (document.body.dataset.v === 'home' && near) { MAP.riding = 'loop'; mount(); draw() } }); addEventListener('ez-cards', () => draw());
+/* the privacy note, and forgetting what this phone remembers */
+document.addEventListener('click', e => { if (e.target.closest('[data-priv]')) { $('priv').showModal(); $('privt').focus({ preventScroll: true }); $('priv').scrollTop = 0 } if (e.target.closest('#privx')) $('priv').close(); if (e.target.closest('#forgetme')) { Object.assign(F, { bag: [], name: '', phone: '', addr: '', note: '', cash: '' }); try { localStorage.removeItem(SAVE); localStorage.removeItem('ezzie-order') } catch { } MAP.clear(); details(); draw(); bar(); e.target.textContent = 'Done. This phone forgot you.' } });
 return { requests, watch, whereBox, owner, draw, add, bar, link };
 })();
