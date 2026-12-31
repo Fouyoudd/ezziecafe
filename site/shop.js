@@ -21,7 +21,7 @@ icecream|Vanilla ice cream|g|1|1500|400|0.28
 cheddar|Cheddar cheese|g|1|1800|500|0.55
 mozza|Mozzarella|g|1|2400|600|0.6
 avocado|Avocado|pcs|2|14|4|35
-strawberry|Strawberries|g|2|1500|400|0.4
+strawberry|Strawberries|pcs|2|100|25|6
 lemon|Lemon|pcs|2|10|3|15
 banana|Banana|pcs|2|12|4|7
 blueberry|Blueberries|g|2|700|200|0.9
@@ -67,10 +67,10 @@ napkin|Napkins|pcs|6|400|100|0.25`.split('\n').forEach(l => { const [id, name, u
 /* what one serving uses */
 const RECIPE = {}; `latte beans18 milk150 condensed30 ice120 cup1 straw1
 icedcoffee beans18 milk40 sugar15 ice150 cup1 straw1
-matcha matcha5 milk180 strawberry30 sugar12 ice120 cup1 straw1
+matcha matcha5 milk180 strawberry1 sugar12 ice120 cup1 straw1
 oreo oreo4 nutella25 milk150 whip30 ice120 cup1 straw1
 avocado avocado1 milk120 condensed30 sugar10 ice150 cup1 straw1
-soda syrup35 strawberry40 soda200 lemon0.25 ice120 cup1 straw1
+soda syrup35 strawberry2 soda200 lemon0.25 ice120 cup1 straw1
 pizza dough1 tomatos80 mozza120 pepperoni40 basil3 box1 napkin2
 eggdrop brioche2 egg2 ham40 cheddar25 butter8 box1 napkin1
 grilled bread2 cheddar40 mozza40 butter12 box1 napkin1
