@@ -1,0 +1,2 @@
+ALTER TABLE orders ADD COLUMN email TEXT;
+ALTER TABLE orders ADD COLUMN mailed INTEGER;

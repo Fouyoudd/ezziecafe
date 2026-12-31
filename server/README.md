@@ -30,3 +30,7 @@ Run `migrate-6.sql` once (`migrate-5.sql` made columns that are no longer used).
 ## Order links and receipts
 
 Every order has its own address, `/#order/JSIJF2` (the code without `EZ-`). Prices are kept with each line (`p`) so an old receipt never changes. `receipt.js` makes one drawing for the screen, printer, PDF and picture. Keep the title "Order Receipt" and the BIR line: only a system registered with the BIR may print "Invoice" or "Official Receipt".
+
+## Email
+
+Run `migrate-7.sql` once. The café's own Gmail sends the emails through a small Google Apps Script web app (100 a day on a free account). The owner makes it in Owner, Customers; its link and key are in `meta` under `mail`. Without it, staff send from a Gmail window. `MAILMOCK` is only for local tests.
