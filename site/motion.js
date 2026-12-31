@@ -29,8 +29,8 @@ if (!still) {
   const show = new IntersectionObserver(l => { let n = 0; l.forEach(x => { if (!x.isIntersecting) return; show.unobserve(x.target); const e = x.target, h = e.tagName === 'H2'; e.style.opacity = ''; e.animate(h ? [{ transform: 'translateY(60%) rotate(2.5deg)', clipPath: 'inset(0 -5% 110% -5%)' }, { transform: 'none', clipPath: 'inset(-10% -5% -20% -5%)' }] : [{ opacity: 0, transform: 'translateY(36px)' }, { opacity: 1, transform: 'none' }], { duration: h ? 1000 : 850, delay: n++ * 80, easing: OUT, fill: 'backwards' }) }) }, { rootMargin: '0px 0px -9% 0px' });
   all('#treat>*,#menu h2,#menu .note,#q,#inside h2,#inside .head p,#picks,#stamps h2,#stamps ol li,#cf,#pass,#alerts h2,#alerts>div>p,#bell,#how,#phone,#visit h2,#visit .in>div+div,#daynight').forEach(e => { e.style.opacity = 0; show.observe(e) });
   /* the headline rises on load */
-  all('#hl span').forEach((e, i) => e.animate([{ transform: 'translateY(90%) rotate(4deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1300, delay: 250 + i * 140, easing: OUT, fill: 'backwards' }));
-  all('.s0>:not(h1)').forEach((e, i) => e.animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1000, delay: 700 + i * 120, easing: OUT, fill: 'backwards' }));
+  all('#hl span').forEach((e, i) => e.animate([{ transform: 'translateY(90%) rotate(4deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1000, delay: 780 + i * 110, easing: OUT, fill: 'backwards' }));
+  all('.s0>:not(h1)').forEach((e, i) => e.animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 850, delay: 960 + i * 90, easing: OUT, fill: 'backwards' }));
 }
 
 /* ---------- stamps land one by one, and a new stamp thumps the card */

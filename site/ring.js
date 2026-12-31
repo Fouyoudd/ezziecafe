@@ -9,8 +9,9 @@ const S = {}; for (const k of ['x', 'y', 'w', 'h', 'r']) S[k] = { p: 0, v: 0 }; 
 const spring = (s, to, k, c, dt) => { s.v += ((to - s.p) * k - s.v * c) * dt; s.p += s.v * dt };
 /* the thing under the pointer, or just beside it */
 function find() { const at = (x, y) => { const e = document.elementFromPoint(x, y), h = e?.closest?.(HIT); return h && h.closest(AREA) && !h.closest('#ring') ? h : null }; let h = at(px, py); if (h) return h; for (let i = 0; i < 8 && !h; i++) h = at(px + Math.cos(i * .785) * 15 * SZ, py + Math.sin(i * .785) * 15 * SZ); return h && h.offsetWidth < 280 ? h : null }
+const $m = () => document.getElementById('item').open ? '' : 'Next';
 /* over things you play with, the ring opens into a round label */
-function say() { const e = document.elementFromPoint(px, py); return !e || !e.closest ? '' : e.id === 'liq' ? 'Stir' : e.closest('.card') ? 'Open' : e.closest('#lab') ? 'Swing' : '' }
+function say() { const e = document.elementFromPoint(px, py); return !e || !e.closest ? '' : e.id === 'liq' ? $m()  : e.closest('.card') ? 'Open' : e.closest('#lab') ? 'Swing' : '' }
 function loop(n) {
   const real = Math.min(.033, (n - prev) / 1000 || .016), dt = real * SP; prev = n; const slow = calm.matches; hold = on ? find() : null; const tell = on ? say() : ''; if (tell) hold = null; if (tell && word.textContent !== tell) word.textContent = tell; ring.classList.toggle('tell', !!tell); let tx = px, ty = py, base = (tell ? 74 : 38) * SZ * (down ? .74 : 1), tw = base, th = base, tr = base / 2, lx = 0, ly = 0;
   if (hold) {
