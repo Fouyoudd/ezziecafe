@@ -8,13 +8,13 @@ const bar = () => document.documentElement.style.setProperty('--bar', $('demo').
 const Z = { back: -160, walls: -60, roof: -30, palm: 40, umb: 50, yard: 80 }; let kind = '', imgs = {}, flat = false, last = '';
 /* sharp screens get the big pictures (hd, avif), other phones the light ones (webp) */
 let HD = !((navigator.deviceMemory || 8) <= 4 || navigator.connection?.saveData);
-function build() { const k = stage.clientWidth / stage.clientHeight < .9 ? 'p' : 'd'; if (k === kind) return; kind = k; pop.className = k; const big = HD && pop.offsetWidth * (devicePixelRatio || 1) > (k === 'p' ? 1000 : 2100); pop.innerHTML = ''; imgs = {}; for (const n in Z) { const [x, y, w, h] = EZPOP[k][n], d = document.createElement('div'), i = new Image(); d.dataset.n = n; i.decoding = 'async'; i.alt = ''; const lite = `img/pop/${k}-${n}.webp`; if (big) i.onerror = () => { i.onerror = null; HD = false; i.src = lite }; i.src = big ? `hd/${k}-${n}.avif` : lite; i.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%`; if (!flat) d.style.transform = `translateZ(${Z[n]}px) scale(${(P - Z[n]) / P})`; d.append(i); pop.append(d); imgs[n] = i } }
+function build() { const k = stage.clientWidth / stage.clientHeight < .9 ? 'p' : 'd'; if (k === kind) return; kind = k; pop.className = k; const big = HD && pop.offsetWidth * (devicePixelRatio || 1) > (k === 'p' ? 1000 : 2100); pop.innerHTML = ''; imgs = {}; for (const n in Z) { const [x, y, w, h] = EZPOP[k][n], d = document.createElement('div'), i = new Image(); d.dataset.n = n; i.decoding = 'async'; i.alt = ''; const lite = `img/pop/${k}-${n}.webp`; if (big) i.onerror = () => { i.onerror = null; HD = false; EZSRC(i, lite) }; if (big) i.src = `hd/${k}-${n}.avif`; else EZSRC(i, lite); i.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%`; if (!flat) d.style.transform = `translateZ(${Z[n]}px) scale(${(P - Z[n]) / P})`; d.append(i); pop.append(d); imgs[n] = i } }
 build(); addEventListener('resize', () => { bar(); build() });
 
 /* the coffee: 24 pictures of one full turn */
-const C = EZPOP.cup, g = cv.getContext('2d'), sheet = new Image(), still0 = new Image(); const W = cv.width = C.w * 2, H = cv.height = C.h * 2; let ang = 0, goal = 0, seen = -1, ready = false, crisp = 0; /* the turn is small pictures; when it stops, one very sharp picture fades in */ still0.onload = () => { if (goal === ang) { g.clearRect(0, 0, W, H); g.drawImage(still0, 0, 0, W, H); crisp = 1 } }; still0.src = 'img/pop/cup.webp?v=2';
+const C = EZPOP.cup, g = cv.getContext('2d'), sheet = new Image(), still0 = new Image(); const W = cv.width = C.w * 2, H = cv.height = C.h * 2; let ang = 0, goal = 0, seen = -1, ready = false, crisp = 0; /* the turn is small pictures; when it stops, one very sharp picture fades in */ still0.onload = () => { if (goal === ang) { g.clearRect(0, 0, W, H); g.drawImage(still0, 0, 0, W, H); crisp = 1 } }; EZSRC(still0, 'img/pop/cup.webp');
 const turn = dt => { const f = Math.round(ang) % C.n, rest = goal === ang && still0.naturalWidth; if (rest && crisp >= 1 || !rest && !ready) return; if (!rest && f === seen) return; crisp = rest ? Math.min(1, crisp + dt * 5) : 0; seen = rest ? -1 : f; g.clearRect(0, 0, W, H); if (ready && crisp < 1) g.drawImage(sheet, f % C.col * C.w, Math.floor(f / C.col) * C.h, C.w, C.h, 0, 0, W, H); if (crisp) { g.globalAlpha = crisp; g.drawImage(still0, 0, 0, W, H); g.globalAlpha = 1 } };
-sheet.src = 'img/pop/turn.webp'; (sheet.decode ? sheet.decode() : new Promise(r => sheet.onload = r)).then(() => { ready = true }, () => { });
+EZSRC(sheet, 'img/pop/turn.webp'); (sheet.decode ? sheet.decode() : new Promise(r => sheet.onload = r)).then(() => { ready = true }, () => { });
 const whirl = n => { if (ready && goal - ang < C.n * .4) goal = Math.ceil(goal / C.n) * C.n + C.n * n }; cup.addEventListener('pointerenter', () => whirl(1)); cup.addEventListener('pointerdown', () => whirl(1));
 
 /* ---------- the opening */
@@ -35,8 +35,8 @@ stage.classList.toggle('wait', fresh); Promise.race([Promise.all(Object.values(i
 
 /* ---------- the view: swings in, then follows the pointer a little; the picture lags behind the scroll */
 let mx = 0, my = 0, x = 0, y = 0, prev = 0; if (matchMedia('(hover:hover)').matches) stage.addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5 });
-requestAnimationFrame(function f(n) {
-  requestAnimationFrame(f); const dt = Math.min(.05, (n - prev) / 1000); prev = n; if (document.body.dataset.v !== 'home' || scrollY > innerHeight * 1.2) return;
+EZLOOP(n => {
+  const dt = Math.min(.05, (n - prev) / 1000); prev = n; if (document.body.dataset.v !== 'home' || scrollY > innerHeight * 1.2) return;
   if (camera) { camera = (1 - cl((n - t0) / LONG)) ** 2.4; if (!camera) flatten() } x += (mx - x) * .07; y += (my - y) * .07; const idle = Math.sin(n / 2600) * .5, ry = x * 5 - camera * 13, rx = -y * 2.2 + camera * 7, s = scrollY, k = [ry.toFixed(2), rx.toFixed(2), s, flat].join();
   if (k !== last) {
     last = k; scene.style.transform = s ? `translateY(${Math.round(s * .2)}px)` : 'none';
@@ -45,5 +45,5 @@ requestAnimationFrame(function f(n) {
   }
   cv.style.transform = `translate(${(-x * 26 - idle * 5).toFixed(1)}px,${(-y * 10).toFixed(1)}px)`;
   if (goal !== ang) { ang += (goal - ang) * (1 - Math.exp(-dt * 2.4)); if (goal - ang < .5) ang = goal = 0 } turn(dt);
-});
+}, ['stage']);
 }

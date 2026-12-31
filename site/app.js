@@ -15,7 +15,7 @@ const LOW = 5, K = EZSHOP, N = EZNET;
 const fresh = () => ({ ...K.fresh(),  v: 1, price: {}, off: {}, cart: [], type: 'Dine-in', disc: '', rcode: '', pay: 'Cash', cash: '', orders: [], n: 18, codes: {}, stamps: 5, reward: '', alerts: false, promos: [{ t: 'Avocado shake is back', b: 'Fresh avocados today, ₱115 while they last.' }], pt: 'Rainy day matcha', pb: 'Any matcha drink with free oat cookies until 6 PM.', kit: 0 });
 let S = fresh(), cat = -1, pcat = -1;
 const KEY = 'ezzie-preview-1', save = () => { try { N.live ? localStorage.setItem('ezzie-live', JSON.stringify({ alerts: S.alerts })) : localStorage.setItem(KEY, JSON.stringify(S)) } catch { } };
-const price = id => S.price[id] ?? by[id].price, left = id => K.can(S, id).n, gone = id => N.live && !N.user ? !!S.sold?.includes(id) : !!S.off[id] || left(id) < 1, inCart = id => S.cart.reduce((n, l) => n + (l.id === id ? l.q : 0), 0), img = (id, a = '') => `<img src="img/${id}.webp" alt="${a}" loading="lazy">`;
+const price = id => S.price[id] ?? by[id].price, left = id => K.can(S, id).n, gone = id => N.live && !N.user ? !!S.sold?.includes(id) : !!S.off[id] || left(id) < 1, inCart = id => S.cart.reduce((n, l) => n + (l.id === id ? l.q : 0), 0), img = (id, a = '') => `<img src="${EZI(`img/${id}.webp`)}" alt="${a}" loading="lazy">`;
 const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'ACDEFGHJKMNPQRTUVWXY34679'[b % 25]).join('');
 
 /* customer */

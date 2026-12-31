@@ -8,7 +8,7 @@ const seen = {}; const io = new IntersectionObserver(es => es.forEach(e => seen[
 let B = null;
 function lab() {
   const L = $('lab'), cv = $('c3'), g = cv.getContext('2d'), cache = new Map(); let id, t = 0, d, ps = [], tags = [], drag = null, sw = 0, prev = 0, last = '';
-  const pic = src => new Promise((ok, no) => { const o = new Image(); o.onload = () => ok(o); o.onerror = no; o.src = src });
+  const pic = src => new Promise((ok, no) => { const o = new Image(); o.onload = () => ok(o); o.onerror = no; EZSRC(o, src) });
   function frames(n) { let c = cache.get(n); if (c) { cache.delete(n); cache.set(n, c); return c } c = {}; c.ready = pic(`layers/${n}-dish.webp`).then(o => { c.dish = o }, () => { }); pic(`layers/${n}.webp`).then(o => { c.parts = o }, () => { }); cache.set(n, c); if (cache.size > 6) cache.delete(cache.keys().next().value); return c }
   function set(n, from) {
     id = n; t = from ?? (still ? 1 : 0); d = frames(n); const P = EZPARTS[n], top = Math.min(...P.map(p => p[2])), bot = Math.max(...P.map(p => p[2] + p[4])); d.mid = (top + bot) / 2; d.tall = bot - top; d.wide = Math.max(...P.map(p => p[3])); d.cx = P.reduce((a, p) => a + p[1] + p[3] / 2, 0) / P.length;
@@ -17,7 +17,7 @@ function lab() {
     document.querySelectorAll('.pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.pick === n)); cv.setAttribute('aria-label', EZMENU.find(x => x.id === n).name + ' and its ingredients');
     if ($('item').open) { const k = EZMENU.findIndex(x => x.id === n), q = EZMENU[(k + 1) % EZMENU.length].id; d.ready.then(() => frames(q)) } // the next one is ready before it is asked for
   }
-  $('picks').innerHTML = EZMENU.map(x => `<button class="pick" data-pick="${x.id}"><img src="img/${x.id}.webp" alt="" loading="lazy">${x.name}</button>`).join('');
+  $('picks').innerHTML = EZMENU.map(x => `<button class="pick" data-pick="${x.id}"><img src="${EZI(`img/${x.id}.webp`)}" alt="" loading="lazy">${x.name}</button>`).join('');
   $('picks').onclick = e => { const b = e.target.closest('.pick'); if (b && b.dataset.pick !== id) { $('ex').value = 100; set(b.dataset.pick); if (!still) cv.animate([{ transform: 'translateY(26px) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.85,.2,1)' }) } };
   L.onpointerdown = e => { drag = e.clientX; L.setPointerCapture(e.pointerId) }; L.onpointermove = e => { if (drag !== null) { sw = cl(sw + (e.clientX - drag) * .0022, -.42, .42); drag = e.clientX } }; L.onpointerup = L.onpointercancel = () => drag = null;
   /* where the finished dish sits, in lab pixels */
@@ -87,5 +87,5 @@ let shutting = false; async function shutter() {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-shut]')) { e.preventDefault(); shutter() } });
 
-const loop = n => { requestAnimationFrame(loop); if (document.body.dataset.v !== 'home') return; EZWALK(n); if (seen.lab) need(); if (B && !(D.open && D.classList.contains('wet'))) B.draw(n) }; requestAnimationFrame(loop);
+const loop = n => { if (document.body.dataset.v !== 'home') return; EZWALK(n); if (seen.lab) need(); if (B && !(D.open && D.classList.contains('wet'))) B.draw(n) }; EZLOOP(loop, ['hero', 'menu', 'inside', 'item'], '700px');
 }

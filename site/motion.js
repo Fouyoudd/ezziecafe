@@ -55,9 +55,11 @@ let chipX = null; addEventListener('ez-cards', () => { const a = $('cats').query
 const tubes = all('.tube').map(e => ({ e, i: e.querySelector('input'), v: 0, s: 0, w: '' })); const hour = +new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', hourCycle: 'h23' }); $('dn').value = hour >= 17 || hour < 6 ? 100 : 0;
 function tube(t, dt) { const g = t.i.value / 100, o = t.v; if (still) t.v = g; else { t.s += ((g - t.v) * 190 - t.s * 24) * dt; t.v += t.s * dt } if (Math.abs(g - t.v) < .0005 && Math.abs(t.s) < .002) { t.v = g; t.s = 0 } if (t.v === o && t.w) return; t.w = '1'; const v = cl(t.v); t.e.style.setProperty('--v', v.toFixed(4)); t.e.style.setProperty('--k', cl(t.s * 6, -14, 14).toFixed(2) + 'deg'); if (t.i.id === 'ex') window.EZLIQ?.part?.(v); if (t.i.id === 'dn') $('eve').style.setProperty('--v', v.toFixed(4)) }
 
-let prev = 0; function loop(n) {
-  requestAnimationFrame(loop); const dt = Math.min(.033, (n - prev) / 1000); prev = n; if (!home()) return; scroller(dt); if (!locked() && scrollY !== lastY) nav();
+/* it sleeps when nothing scrolls, no wave edge is on the screen and every slider rests */
+let prev = 0, till = 0, raf = 0; const near = new Set(), wake = () => { till = performance.now() + 1500; if (!raf) raf = requestAnimationFrame(loop) }; ['scroll', 'wheel', 'touchstart', 'pointerdown', 'keydown', 'input', 'click', 'resize', 'ez-view', 'ez-item', 'hashchange'].forEach(t => addEventListener(t, wake, { passive: true, capture: true })); { const io = new IntersectionObserver(l => { l.forEach(x => x.isIntersecting ? near.add(x.target) : near.delete(x.target)); wake() }, { rootMargin: '60px' }); waves.forEach(w => io.observe(w.e)); tubes.forEach(t => { if (t.i.id === 'ex') io.observe(t.e) }) /* the other effects move this one by themselves */ }
+function loop(n) {
+  raf = 0; if (near.size || goal !== null || performance.now() < till) raf = requestAnimationFrame(loop); const dt = Math.min(.033, (n - prev) / 1000); prev = n; if (!home()) return; scroller(dt); if (!locked() && scrollY !== lastY) nav();
   const v = Math.abs(scrollY - vy); vy = scrollY; vel += (v - vel) * .12; if (!still) { amp += (cl(6 + vel * .55, 6, 24) - amp) * .08; ph += dt * (1.1 + vel * .05); waves.forEach(w => w.on && wave(w)) } tubes.forEach(t => tube(t, dt));
 }
-waves.forEach(wave); nav(); mark(true); requestAnimationFrame(loop);
+waves.forEach(wave); nav(); mark(true); wake();
 }

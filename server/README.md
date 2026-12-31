@@ -34,3 +34,7 @@ Every order has its own address, `/#order/JSIJF2` (the code without `EZ-`). Pric
 ## Email
 
 Run `migrate-7.sql` once. The café's own Gmail sends the emails through a small Google Apps Script web app (100 a day on a free account). The owner makes it in Owner, Customers; its link and key are in `meta` under `mail`. Without it, staff send from a Gmail window. `MAILMOCK` is only for local tests.
+
+## Speed
+
+`tools/pack_avif.py` makes a small .avif next to every .webp; newer phones get it, older ones keep the .webp (`EZI` and `EZSRC` in index.html). Run it again after changing a picture. Drawings use `EZLOOP`, so they stop when they are off the screen.
