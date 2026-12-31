@@ -18,7 +18,7 @@ sheet.src = 'img/pop/turn.webp'; (sheet.decode ? sheet.decode() : new Promise(r 
 const whirl = n => { if (ready && goal - ang < C.n * .4) goal = Math.ceil(goal / C.n) * C.n + C.n * n }; cup.addEventListener('pointerenter', () => whirl(1)); cup.addEventListener('pointerdown', () => whirl(1));
 
 /* ---------- the opening */
-const fresh = scrollY < 40 && !location.search && !/^#(cashier|owner|order|board|menu|inside|visit|alerts)/.test(location.hash), A = (e, k, duration, delay, easing = OUT) => e.animate(k, { duration, delay, easing, fill: 'backwards' });
+const fresh = scrollY < 40 && !location.search && !/^#(cashier|owner|order|board|menu|inside|delivery|visit|alerts)/.test(location.hash), A = (e, k, duration, delay, easing = OUT) => e.animate(k, { duration, delay, easing, fill: 'backwards' });
 const up = (e, d, ms = 620) => { e.style.transformOrigin = '50% 100%'; A(e, [{ transform: `perspective(900px) rotateX(-92deg)`, filter: 'brightness(1.5)', opacity: 0 }, { opacity: 1, offset: .08 }, { transform: 'perspective(900px) rotateX(9deg)', offset: .62, filter: 'brightness(1.06)' }, { transform: 'perspective(900px) rotateX(-3deg)', offset: .82 }, { transform: 'perspective(900px) rotateX(0deg)', filter: 'brightness(1)', opacity: 1 }], ms, d, 'cubic-bezier(.3,.6,.3,1)') };
 let camera = 0, t0 = 0; const LONG = 1500;
 /* browsers draw tilted 3D layers at low sharpness. So once everything has landed the layers go flat (they already line up), and depth is only a small sideways shift */
