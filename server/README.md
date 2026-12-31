@@ -26,3 +26,7 @@ Run `migrate-4.sql` once. A customer's request waits in `asks` until the cashier
 ## Telling the customer
 
 Run `migrate-6.sql` once (`migrate-5.sql` made columns that are no longer used). A customer may leave a number and pick WhatsApp or SMS (`orders.via`). The kitchen button opens the message already written, on the café's own WhatsApp or phone, and staff press send. `sms` = 0 in `meta` hides SMS. Android phones can also get a web alert for one order.
+
+## Order links and receipts
+
+Every order has its own address, `/#order/JSIJF2` (the code without `EZ-`). Prices are kept with each line (`p`) so an old receipt never changes. `receipt.js` makes one drawing for the screen, printer, PDF and picture. Keep the title "Order Receipt" and the BIR line: only a system registered with the BIR may print "Invoice" or "Official Receipt".

@@ -76,7 +76,7 @@ function calc() {
 let last = '';
 /* the finished order: change, stamp QR code, and an empty ticket for the next customer */
 function showQR(code) {
-  last = code; const link = N.live ? location.origin + '/?s=' + code : code; $('sim').hidden = N.live && !S.demo;
+  last = code; const link = N.live ? EZRECEIPT.link(code) : code; $('dlgr').dataset.receipt = code; $('sim').hidden = N.live && !S.demo;
   try { const q = qrcode(0, 'M'); q.addData(link); q.make(); $('qr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 }) } catch { $('qr').textContent = code } $('dc').textContent = code; if (!$('dlg').open) $('dlg').showModal();
 }
 function again(o) { $('dt').textContent = `Order ${o.n}`; $('dp').textContent = `${peso(o.tot)}, ${o.pay}. The customer can scan this to follow the order.`; showQR(o.code) }
@@ -88,13 +88,13 @@ async function charge() {
   if (S.disc !== 'sc') S.cart.forEach(l => delete l.sc);
   const t = totals(), c = K.num(S.cash) || 0;
   if (N.live) { uid ||= rnd(24); const r = await N.order({ uid, items: S.cart.map(l => ({ id: l.id, q: l.q, lg: !!l.lg, al: !!l.al, sc: l.sc || 0 })), type: S.type, disc: S.disc, ppl: +S.ppl, snr: +S.snr, reward: S.rcode, pay: S.pay, cash: c }); return () => { take(r.state); receipt(r.n, r.code, r.change) } }
-  const code = 'EZ-' + rnd(5), n = S.n; S.orders.push({ n, code, t: Date.now(), cash: S.pay === 'Cash' ? c : null, h: new Date().getHours(), at: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), type: S.type, items: S.cart, tot: t.tot, off: t.off, pay: S.pay, day: K.day(), cost: Math.round(K.cost(S, S.cart) * 100) / 100, used: K.total(S, S.cart), done: 0 }); K.take(S, K.total(S, S.cart));
+  const code = 'EZ-' + rnd(5), n = S.n; S.orders.push({ n, code, t: Date.now(), cash: S.pay === 'Cash' ? c : null, h: new Date().getHours(), at: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), type: S.type, items: S.cart.map(l => ({ ...l, p: lineP(l) })), tot: t.tot, off: t.off, pay: S.pay, day: K.day(), cost: Math.round(K.cost(S, S.cart) * 100) / 100, used: K.total(S, S.cart), done: 0 }); K.take(S, K.total(S, S.cart));
   if (S.disc === 'rw') { S.reward = ''; S.stamps = 0 } S.codes[code] = 0; S.n++; save(); return () => receipt(n, code, c - t.tot);
 }
 /* the order never goes over what is left */
 function nope(id, l = { id }) { ticket(); const k = K.short(S, [...S.cart, { ...l, q: 1 }]); const p = document.createElement('p'); p.id = 'stk'; p.setAttribute('role', 'status'); p.textContent = k ? `Not enough ${K.SUPPLY[k].name.toLowerCase()} left for another ${by[id].name}.` : `${by[id].name} is out of stock.`; $('tick').querySelector('.sum').after(p) }
 /* a message to the customer, already written: staff only press send. It goes out from the café's own WhatsApp or phone */
-const has = o => /^09\d{9}$/.test(o.phone || ''), letter = o => { const hi = `Hi ${o.name || ''}! Your Ezzie & Co. order ${o.n}`; return o.type === 'Delivery' ? o.out ? `${hi} is on the way. Please prepare ${peso(o.tot)} (${o.pay === 'GCash' ? 'GCash' : 'cash'}).` : `${hi} is being prepared.` : `${hi} is ready. Please pick it up at the counter.` }, wa = o => `https://wa.me/63${o.phone.slice(1)}?text=${encodeURIComponent(letter(o))}`, sms = o => `sms:+63${o.phone.slice(1)}?&body=${encodeURIComponent(letter(o))}`;
+const has = o => /^09\d{9}$/.test(o.phone || ''), letter = o => { const hi = `Hi ${o.name || ''}! Your Ezzie & Co. order ${o.n}`; return o.type === 'Delivery' ? o.out ? `${hi} is on the way. Please prepare ${peso(o.tot)} (${o.pay === 'GCash' ? 'GCash' : 'cash'}).` : `${hi} is being prepared.` : `${hi} is ready. Please pick it up at the counter.` }, page = o => `\n\nYour order and receipt:\n${EZRECEIPT.link(o.code)}`, wa = o => `https://wa.me/63${o.phone.slice(1)}?text=${encodeURIComponent(letter(o) + page(o))}`, sms = o => `sms:+63${o.phone.slice(1)}?&body=${encodeURIComponent(letter(o) + page(o))}`;
 const talk = o => { if (!has(o)) return ''; const w = `<a class="btn ${o.via === 's' ? 'alt' : 'hot'}" href="${wa(o)}" target="_blank" rel="noopener">WhatsApp</a>`, t = `<a class="btn ${o.via === 's' ? 'hot' : 'alt'}" href="${sms(o)}">SMS</a>`; return `<p class="dcol">${esc(o.name || 'The customer')} wants ${o.via === 's' ? 'an SMS' : 'a WhatsApp message'}</p><div class="row talk">${o.via === 's' ? t + w : w + (S.sms === false ? '' : t)}<a class="btn alt" href="tel:+63${o.phone.slice(1)}">Call</a></div>` };
 function kitchen() {
   const q = (S.asks || []).length, l = S.orders.filter(o => !o.done && !o.void), r = S.orders.filter(o => o.done === 1 && !o.void), items = o => `<ul>${o.items.map(i => `<li>${i.q} × ${by[i.id].name}<small>${[i.lg && 'Large', i.al && 'Almond milk'].filter(Boolean).join(', ')}</small></li>`).join('')}</ul>`, ago = o => Math.max(0, Math.floor((Date.now() - (o.ra || Date.now())) / 6e4)); $('t-kit').textContent = q + l.length + r.length ? `Kitchen (${q + l.length + r.length})` : 'Kitchen'; $('t-kit').classList.toggle('ring', !!q); const dv = o => o.type === 'Delivery' && o.addr ? EZDLV.whereBox(o) : ''; window.EZDLV?.watch();
@@ -109,10 +109,10 @@ const edit = () => $('eds').innerHTML = MENU.map(m => `<div class="ed">${img(m.i
 
 /* screens */
 function route() {
-  const h = location.hash.slice(1), v = ['cashier', 'owner', 'order', 'board'].includes(h) ? h : 'home', was = document.body.dataset.v; document.body.dataset.v = v;
+  const [h, ref] = location.hash.slice(1).split('/'), v = ['cashier', 'owner', 'order', 'board'].includes(h) ? h : 'home', was = document.body.dataset.v; document.body.dataset.v = v;
   const lock = v !== 'home' && v !== 'order' && (!N.known || N.live && (!N.user || v === 'owner' && N.user.role !== 'owner')); ['home', 'cashier', 'owner', 'order', 'board'].forEach(x => $('v-' + x).hidden = x !== v || lock); $('v-gate').hidden = !lock; if (lock) N.gate(v); document.querySelectorAll('.me').forEach(e => { e.hidden = !N.user; e.querySelector('b').textContent = N.user?.name || '' }); document.querySelectorAll('#demo a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (v === 'cashier' && !lock) { keys(); ticket(); kitchen() } if (v === 'owner' && !lock) window.EZOWNER?.draw(); if (v === 'home') { cards(); pass(); alerts() }
-  if (was && was !== v || h === 'home') { const t = v === 'home' && h !== 'home' && $(h); t ? t.scrollIntoView() : scrollTo(0, 0) } dispatchEvent(new Event('ez-view'));
+  if (was && was !== v || h === 'home') { const t = v === 'home' && h !== 'home' && $(h); t ? t.scrollIntoView() : scrollTo(0, 0) } if (v === 'order' && /^(EZ-)?[A-Z0-9]{5,8}$/i.test(ref || '') && N.known) window.EZORDER?.show(ref); dispatchEvent(new Event('ez-view'));
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
@@ -162,7 +162,7 @@ addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try
 /* ---------- one way to change shared things: on the server when there is one, in this browser when it is a demo */
 function toast(m) { let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'alert') } (document.querySelector('dialog[open]') || document.body).append(t); t.textContent = m; t.getAnimations().forEach(a => a.cancel()); t.animate([{ transform: 'translate(-50%,60px)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1, offset: .08 }, { transform: 'translate(-50%,0)', opacity: 1, offset: .92 }, { transform: 'translate(-50%,30px)', opacity: 0 }], { duration: 4200, easing: 'ease-out', fill: 'both' }) }
 async function act(op, args, local) { if (!N.live) { local(); save(); return true } try { take(await N.do(op, args)); return true } catch (e) { toast(e.message); return false } }
-function take(s) { if (!s || s.same) return false; if (s.all) S.orders = []; for (const k of ['price', 'off', 'rec', 'sup', 'promos', 'demo', 'log', 'spend', 'team', 'shifts', 'drawer', 'done', 'onShift', 'links', 'dlv', 'asks', 'vat', 'sms']) if (s[k] !== undefined) S[k] = s[k]; S.n = s.next; const m = new Map(S.orders.map(o => [o.n, o])); for (const o of s.orders) m.set(o.n, o); S.orders = [...m.values()].sort((a, b) => a.n - b.n); return true }
+function take(s) { if (!s || s.same) return false; if (s.all) S.orders = []; for (const k of ['price', 'off', 'rec', 'sup', 'promos', 'demo', 'log', 'spend', 'team', 'shifts', 'drawer', 'done', 'onShift', 'links', 'dlv', 'asks', 'vat', 'sms', 'shop']) if (s[k] !== undefined) S[k] = s[k]; S.n = s.next; const m = new Map(S.orders.map(o => [o.n, o])); for (const o of s.orders) m.set(o.n, o); S.orders = [...m.values()].sort((a, b) => a.n - b.n); return true }
 const forget = () => { const a = S.alerts, st = [S.stamps, S.reward], sold = S.sold, p = S.price, pr = S.promos, dl = S.dlv, sa = S.sample; S = fresh(); Object.assign(S, { dlv: dl, sample: sa, alerts: a, stamps: st[0], reward: st[1], sold, price: p, promos: pr, orders: [], demo: false }) };
 /* a box on the owner page with something typed in it that is not saved yet */
 const busyField = () => document.body.dataset.v === 'owner' && [...document.querySelectorAll('#obox input:not([type=checkbox]):not([type=search])')].some(i => i.value !== i.defaultValue);
@@ -176,7 +176,7 @@ document.addEventListener('click', e => { if (e.target.closest('#myclock')) act(
 N.ready.then(async () => {
   if (document.readyState === 'loading') await new Promise(r => addEventListener('DOMContentLoaded', r, { once: true }));
   if (!N.live) { route(); return EZORDER.start() } document.documentElement.classList.add('live'); let a = false; try { a = JSON.parse(localStorage.getItem('ezzie-live'))?.alerts } catch { } S = fresh(); Object.assign(S, { alerts: !!a, orders: [], stamps: 0, codes: {}, demo: false }); $('pt').value = $('pb').value = ''; if (N.user) try { take(await N.sync()) } catch { }
-  try { Object.assign(S, await N.stamps()) } catch { } await pull(true); route(); if (N.user) shift(); const c = new URLSearchParams(location.search).get('s'); if (c) { history.replaceState(null, '', '/#order'); route(); if (K.OFFER) stamp(c); EZORDER.open(c) } else EZORDER.start();
+  try { Object.assign(S, await N.stamps()) } catch { } await pull(true); route(); if (N.user) shift(); const c = new URLSearchParams(location.search).get('s'); if (c) { history.replaceState(null, '', '/#order/' + c.replace(/^EZ-/i, '')); route(); if (K.OFFER) stamp(c); EZORDER.open(c) } else EZORDER.start();
   let n = 0; setInterval(() => { n++; if (N.user && document.body.dataset.v !== 'home' || n % 15 === 0) pull() }, 4000); document.addEventListener('visibilitychange', () => pull()); addEventListener('ez-view', () => { pull(); if (N.user) shift() });
 });
 setInterval(() => { if (document.body.dataset.v === 'cashier' && S.kit && !document.hidden) kitchen() }, 30000);
