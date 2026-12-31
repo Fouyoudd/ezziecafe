@@ -48,7 +48,7 @@ const local = {
 };
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
-  if (d.dadd) add(d.dadd, 1, t); if (d.dq) { const [i, n] = d.dq.split(','); add(i, +n) } if (t.id === 'dloc') { if (await MAP.locate()) $('dmap').scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } if (d.dpay) { F.pay = d.dpay; save(); pay() }
+  if (d.dadd) add(d.dadd, 1, t); if (d.dq) { const [i, n] = d.dq.split(','); add(i, +n) } if (t.id === 'dloc') { t.disabled = true; await mount(); /* on a slow phone the map may still be loading */ const none = $('dmap').classList.contains('nomap'); if (none) A.toast('This phone cannot draw the map. Please call 0905 966 6271 to order.'); const ok = !none && await MAP.locate(); if (t.isConnected) t.disabled = false; if (ok) $('dmap').scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } if (d.dpay) { F.pay = d.dpay; save(); pay() }
   if (t.id === 'toBag') { add(t.dataset.id, 1, document.getElementById('slot')); t.textContent = 'Added'; setTimeout(() => t.textContent = 'Add to delivery', 1100) }
   if (d.yes) { t.disabled = true; if (await A.act('accept', { code: d.yes }, () => { const a = A.S.asks.find(a => a.code === d.yes), s = K.short(A.S, a.items); if (s) A.toast(`Not enough ${K.SUPPLY[s].name.toLowerCase()} for this order.`); else local.accept(d.yes) })) A.toast('Accepted. It is in the kitchen now.'); A.kitchen() }
   if (d.no) { saying = d.no; A.kitchen() } if (d.no2) { const [c, i] = d.no2.split(','); saying = ''; await A.act('decline', { code: c, why: WHY[i] }, () => local.decline(c, WHY[i])); A.kitchen() }

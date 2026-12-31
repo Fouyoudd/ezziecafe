@@ -1,6 +1,6 @@
 /* Data, stamps, cashier, kitchen and owner screens. State lives in this browser only. */
 {
-const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), peso = n => '₱' + (Math.round(n * 100) / 100).toLocaleString('en-PH');
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), peso = n => { const v = Math.round(n * 100) / 100; return (v < 0 ? '−₱' : '₱') + Math.abs(v).toLocaleString('en-PH') };
 const CATS = ['Drinks', 'Snacks', 'Sweets', 'Rice meals'];
 /* id, name, category, price, ingredients. Prices are samples, except avocado. */
 const MENU = [
@@ -63,7 +63,7 @@ function ticket() {
     (S.disc === 'ss' ? `<div class="two"><label class="twol">People eating<input id="pp" inputmode="numeric" value="${esc(S.ppl || '')}"></label><label class="twol">Seniors or PWDs<input id="sp" inputmode="numeric" value="${esc(S.snr || '')}"></label></div>` : '') + (S.disc === 'sc' || S.disc === 'ss' ? '<p class="note tid">Check the ID, and write it in your discount logbook.</p>' : '') +
     `<div class="sum"><span>Subtotal</span><span>${peso(t.sub)}</span></div><div class="sum" id="offl"></div><div class="sum t"><span>Total</span><span id="tot"></span></div>
     <div class="two"><button class="chip" data-pay="Cash" aria-pressed="${S.pay === 'Cash'}">Cash</button><button class="chip" data-pay="GCash" aria-pressed="${S.pay === 'GCash'}">GCash</button></div>` +
-    (S.pay === 'Cash' ? `<input id="ca" inputmode="decimal" placeholder="Cash received" aria-label="Cash received" value="${esc(S.cash)}"><div class="row" style="gap:6px;margin-top:8px"><button class="bill" data-bill="x">Exact</button>${[200, 500, 1000].map(b => `<button class="bill" data-bill="${b}">₱${b}</button>`).join('')}</div>` : '') +
+    (S.pay === 'Cash' ? `<input id="ca" inputmode="decimal" placeholder="Cash received" aria-label="Cash received" value="${esc(S.cash)}"><div class="row" style="gap:6px;margin-top:8px"><button class="bill" data-bill="x">Exact</button>${[200, 500, 1000].map(b => `<button class="bill" data-bill="${b}">${peso(b)}</button>`).join('')}</div>` : '') +
     `<div class="sum" id="chg" style="font-weight:700;font-size:20px;margin-top:8px"></div><button class="btn hold" id="charge" data-holding="Keep holding" data-success="Order placed!">Hold to place order</button>`;
   calc();
 }
@@ -106,12 +106,13 @@ function kitchen() {
 }
 
 /* owner: the tabs are in owner.js */
-function hist() { $('hist').innerHTML = '<b>Sent</b>' + S.promos.slice(0, 4).map(p => `<div class="push" style="background:var(--mist)"><b>${esc(p.t)}</b>${esc(p.b)}</div>`).join('') }
+function hist() { $('hist').innerHTML = '<b>Sent</b>' + (S.promos.length ? '' : '<p class="note">Nothing sent yet.</p>') + S.promos.slice(0, 4).map(p => `<div class="push" style="background:var(--mist)"><b>${esc(p.t)}</b>${esc(p.b)}</div>`).join('') }
 const edit = () => $('eds').innerHTML = MENU.map(m => `<div class="ed">${img(m.id)}<span>${m.name}</span><input class="inp" id="p-${m.id}" data-price="${m.id}" inputmode="decimal" value="${price(m.id)}" aria-label="Price of ${m.name}"><button class="chip" data-off="${m.id}" aria-pressed="${!gone(m.id)}">${S.off[m.id] ? 'Sold out' : left(m.id) < 1 ? 'No stock' : 'Available'}</button></div>`).join('');
 
 /* screens */
 function route() {
   const [h, ref] = location.hash.slice(1).split('/'), v = ['cashier', 'owner', 'order', 'board'].includes(h) ? h : 'home', was = document.body.dataset.v; document.body.dataset.v = v;
+  if (was && was !== v) document.querySelectorAll('dialog[open]').forEach(d => d.close()); /* the phone's Back button must not leave a pop-up over the next screen */
   const lock = v !== 'home' && v !== 'order' && (!N.known || N.live && (!N.user || v === 'owner' && N.user.role !== 'owner')); ['home', 'cashier', 'owner', 'order', 'board'].forEach(x => $('v-' + x).hidden = x !== v || lock); $('v-gate').hidden = !lock; if (lock) N.gate(v); document.querySelectorAll('.me').forEach(e => { e.hidden = !N.user; e.querySelector('b').textContent = N.user?.name || '' }); document.querySelectorAll('#demo a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (v === 'cashier' && !lock) { keys(); ticket(); kitchen() } if (v === 'owner' && !lock) window.EZOWNER?.draw(); if (v === 'home') { cards(); pass(); alerts() }
   if (was && was !== v || h === 'home') { const t = v === 'home' && h !== 'home' && $(h); t ? t.scrollIntoView() : scrollTo(0, 0) } if (v === 'order' && /^(EZ-)?[A-Z0-9]{5,8}$/i.test(ref || '') && N.known) window.EZORDER?.show(ref); dispatchEvent(new Event('ez-view'));

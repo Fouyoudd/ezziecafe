@@ -94,7 +94,7 @@ const short = (S, lines) => { const t = total(S, lines); return Object.keys(t).f
 const can = (S, id) => { let n = Infinity, by = ''; for (const [k, a] of Object.entries(S.rec[id] || {})) if (a > 0) { const c = Math.floor(((S.sup[k]?.have ?? 0) + 1e-6) / a); if (c < n) { n = c; by = k } } return { n: n === Infinity ? 999 : n, by } };
 const cost = (S, lines) => Object.entries(total(S, lines)).reduce((s, [k, n]) => s + n * (S.sup[k]?.cost || 0), 0);
 const take = (S, used, sign = -1) => { for (const [k, n] of Object.entries(used)) if (S.sup[k]) S.sup[k].have = Math.max(0, Math.round((S.sup[k].have + sign * n) * 100) / 100) };
-const amount = (n, u) => { const f = v => v.toLocaleString('en-PH', { maximumFractionDigits: 2 }); return u === 'g' && n >= 1000 ? f(n / 1000) + ' kg' : u === 'ml' && n >= 1000 ? f(n / 1000) + ' L' : f(n) + ' ' + u };
+const amount = (n, u) => { const f = v => v.toLocaleString('en-PH', { maximumFractionDigits: 2 }); return u === 'g' && n >= 1000 ? f(n / 1000) + ' kg' : u === 'ml' && n >= 1000 ? f(n / 1000) + ' L' : f(n) + ' ' + (u === 'pcs' && n === 1 ? 'pc' : u) };
 /* Senior and PWD: 20% off their own food. With VAT in the prices, the 12% comes out first */
 const cut20 = S => S.vat ? 1 - .8 / 1.12 : .2;
 return { OFFER, cut20, LINKS, DLV, GROUPS, SUPPLY, RECIPE, num, day, fresh, need, total, short, can, cost, take, amount };
