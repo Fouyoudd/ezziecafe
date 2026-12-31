@@ -1,12 +1,12 @@
 /* Effects: one world per menu category, bursts of real ingredients, wet springy buttons, air over the walk-in.
-   Pictures come from img/bits.webp (tools/cut_bits.py). Everything here is decoration: the site works without it. */
+   Pictures come from img/loose.webp (tools/cut_bits.py, add_bits.py). Everything here is decoration: the site works without it. */
 {
 const $ = i => document.getElementById(i), all = (s, r = document) => [...r.querySelectorAll(s)], still = matchMedia('(prefers-reduced-motion:reduce)').matches, small = innerWidth < 700;
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), R = (a, b) => a + Math.random() * (b - a), one = a => a[Math.floor(Math.random() * a.length)], OUT = 'cubic-bezier(.16,1,.3,1)', JUMP = 'cubic-bezier(.3,1.7,.5,1)';
 const KIND = ['drinks', 'snacks', 'sweets', 'rice'], BITS = { all: ['ice', 'lemon', 'berry', 'chip', 'basil', 'blue', 'banana', 'cuke', 'avo', 'pep'], drinks: ['ice', 'ice', 'ice', 'lemon', 'berry', 'avo'], snacks: ['chip', 'chip', 'fry', 'fry', 'pep', 'tomato', 'basil', 'bacon'], sweets: ['blue', 'blue', 'banana', 'berry', 'cookie'], rice: ['cuke', 'cuke', 'shroom', 'garlic', 'garlic'] };
-const OWN = { latte: ['ice'], icedcoffee: ['ice'], matcha: ['ice', 'berry'], oreo: ['cookie'], avocado: ['avo', 'ice'], soda: ['berry', 'lemon', 'ice'], pizza: ['pep', 'basil'], eggdrop: ['basil'], grilled: ['basil'], nachos: ['chip', 'tomato'], fries: ['fry', 'bacon'], pancakes: ['blue'], icewaffle: ['banana', 'cookie'], chickwaffle: ['garlic'], friedchicken: ['cuke', 'garlic'], buffalo: ['cuke'], porkteri: ['garlic'], chickteri: ['garlic'], beef: ['shroom', 'garlic'] };
+const OWN = EZLOOSE;
 const LIQ = { latte: '#8a4b1f', icedcoffee: '#5b2c12', matcha: '#5f8a2c', oreo: '#5a3a2a', avocado: '#6c8c22', soda: '#e23b46' };
-const sheet = new Image(); sheet.src = 'img/bits.webp'; const bit = n => one(EZBITS[n]);
+const sheet = new Image(); sheet.src = 'img/loose.webp'; const bit = n => one(EZBITS[n]);
 function put(g, r, x, y, s, a) { if (!sheet.complete || !sheet.naturalWidth) return; g.save(); g.translate(x, y); g.rotate(a); g.drawImage(sheet, ...r, -r[2] * s / 2, -r[3] * s / 2, r[2] * s, r[3] * s); g.restore() }
 function fit(cv, cap = 2) { const r = Math.min(devicePixelRatio || 1, cap), w = cv.clientWidth, h = cv.clientHeight, W = Math.round(w * r), H = Math.round(h * r); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H } const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h] }
 
@@ -29,8 +29,8 @@ window.EZFX = { burst, OWN };
 class World {
   constructor(cv, amb) { this.cv = cv; this.amb = amb; this.m = { x: -999, y: -999, vx: 0, vy: 0 }; this.on = false; this.kind = '' }
   size() { this.w = this.cv.clientWidth; this.h = this.cv.clientHeight }
-  set(kind, liquid) {
-    this.kind = kind; this.size(); const { w, h, amb } = this, few = small || amb; this.t = 0; this.liquid = liquid || '#b9743a'; this.b = []; this.dust = []; const n = few ? 9 : 17, names = BITS[kind];
+  set(kind, liquid, own) {
+    this.kind = kind; this.size(); const { w, h, amb } = this, few = small || amb; this.t = 0; this.liquid = liquid || '#b9743a'; this.b = []; this.dust = []; const n = few ? 9 : 17, names = own || BITS[kind];
     if (kind === 'drinks') { const N = 90; this.c = Array.from({ length: N }, () => ({ y: 0, v: 0 })); this.lv = 0; this.b = amb ? [] : Array.from({ length: few ? 8 : 14 }, (_, i) => ({ r: bit(names[i % names.length]), s: R(.55, .85) * (small ? .72 : 1), x: R(.06, .94) * w, y: -R(60, 900), vx: 0, vy: 0, a: R(0, 6), va: R(-2, 2), wet: false })); this.dust = Array.from({ length: few ? 22 : 44 }, () => ({ x: R(0, w), y: R(h * .5, h), r: R(1.5, 6), v: R(22, 70), p: R(0, 6) })) }
     if (kind === 'snacks') this.b = Array.from({ length: amb ? 7 : few ? 13 : 24 }, (_, i) => { const r = bit(names[i % names.length]), s = R(.55, .85) * (small ? .72 : 1); return { r, s, q: Math.min((r[2] + r[3]) * s * .23, 46), x: R(.04, .96) * w, y: -R(40, 1100), vx: R(-60, 60), vy: 0, a: R(0, 6), va: R(-4, 4) } });
     if (kind === 'sweets') { this.b = Array.from({ length: amb ? 0 : few ? 7 : 12 }, (_, i) => ({ r: bit(names[i % names.length]), s: R(.5, .85) * (small ? .72 : 1), x: R(.03, .97) * w, y: R(.2, .95) * h, ox: 0, oy: 0, a: R(0, 6), va: R(-.5, .5), p: R(0, 6), z: R(.5, 1) })); this.dust = Array.from({ length: few ? 46 : 100 }, () => ({ x: R(0, w), y: R(-h, h), r: R(.8, 2.6), v: R(26, 80), p: R(0, 6) })); const D = Math.max(6, Math.round(w / 74)); this.dr = Array.from({ length: D }, (_, i) => ({ x: (i + .5) / D, l: R(.06, .3), w: R(.32, .5), d: R(0, .9), p: R(0, 6) })) }
@@ -103,8 +103,8 @@ function splashFrom(el, id) { if (window.EZLIQ?.ok && el.closest('#show')) retur
 document.addEventListener('click', e => { const c = e.target.closest('[data-see]'); if (c) splashFrom(c, c.dataset.see); const p = e.target.closest('[data-pick]'); if (p) splashFrom(p, p.dataset.pick) }, true);
 if (matchMedia('(hover:hover)').matches) { let lastc = null; $('cards').addEventListener('pointerover', e => { const c = e.target.closest('.card'); if (!c || c === lastc) return; lastc = c; const r = c.firstElementChild.getBoundingClientRect(), id = c.dataset.see; burst(r.left + r.width / 2, r.top + r.height * .55, { bits: 5, names: OWN[id], drops: 5, colors: [LIQ[id] || '#e9802a'], w: r.width * .4, force: .72 }) }); $('cards').addEventListener('pointerleave', () => lastc = null) }
 
-/* ---------- the open item keeps its category's weather behind it */
-const air2 = new World($('itemfx'), true); addEventListener('ez-item', e => { const m = EZMENU.find(x => x.id === e.detail); air2.m.x = -999; air2.set(KIND[m.cat], LIQ[m.id]) });
+/* ---------- the open item keeps its category's weather behind it, made of its own ingredients */
+const air2 = new World($('itemfx'), true); addEventListener('ez-item', e => { const m = EZMENU.find(x => x.id === e.detail); air2.m.x = -999; air2.set(KIND[m.cat], LIQ[m.id], OWN[m.id]) });
 
 /* the cashier: the food jumps into the order, the total pops */
 document.addEventListener('click', e => { const k = e.target.closest('[data-add]'); if (!k || still) return; const im = k.querySelector('img'), a = im.getBoundingClientRect(), to = ($('go').offsetParent ? $('go') : $('tick')).getBoundingClientRect(), f = im.cloneNode(); f.removeAttribute('loading'); f.className = 'hop'; f.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`; document.body.append(f); const x = to.left + Math.min(to.width / 2, 120) - a.left - a.width / 2, y = to.top + 40 - a.top - a.height / 2; f.animate([{ transform: 'none' }, { transform: `translate(${x * .5}px,${Math.min(0, y) - 70}px) scale(.9) rotate(${x > 0 ? 25 : -25}deg)`, offset: .5, easing: 'ease-in' }, { transform: `translate(${x}px,${y}px) scale(.3)`, opacity: .2 }], { duration: 430, easing: 'ease-out' }).finished.then(() => f.remove()) });
